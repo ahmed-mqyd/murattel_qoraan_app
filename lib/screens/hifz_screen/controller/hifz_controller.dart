@@ -1,27 +1,22 @@
+import 'package:murattel_qoraan_app/core/services/recitation_evaluator.dart';
+import 'package:murattel_qoraan_app/core/services/streak_service.dart';
+
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
+
 import '../../../core/models/surah_meta.dart';
 import '../../home_screen/controller/home_controller.dart';
 import '../../suluk_screen/controller/suluk_controller.dart';
 
 class HifzController extends GetxController {
-  // النصائح الذكية تمر عبر خادمك الوسيط الذي يحمل مفتاح Gemini
-  // (انظر server/hifz_tips_proxy.php وخطوات التشغيل بأعلاه) —
-  // لا يوجد أي مفتاح داخل التطبيق، والتقييم الأساسي محلي بالكامل
-  // ولا يتأثر إذا كان الرابط فارغاً أو الخادم غير متاح.
-  static const String _tipsProxyUrl =
-      'https://murattel.bayader-almarefa.com/hifz_tips_proxy.php';
-  static const String _tipsProxyToken =
-      '8f768639007a370bd0d81e9beb7d70ea407ec63b677b2c70';
-
   // حالات الشاشة
   final RxBool isLoading = false.obs;
   final RxBool isRecording = false.obs;
@@ -322,10 +317,16 @@ class HifzController extends GetxController {
     final int session = ++_evalSession;
     try {
       final targetWords = await _fetchTargetDisplayWords();
-      final evaluation = _evaluateLocally(targetWords, recited);
+      final evaluation = RecitationEvaluator.evaluate(
+        targetWords,
+        recited,
+        ayahOfWord: _targetAyahs,
+        wordInAyah: _targetWordInAyah,
+      );
       if (session != _evalSession) return;
 
       score.value = evaluation.score;
+      evaluatedSurahId.value = _currentSurahId();
       evaluationWords.value = evaluation.words;
       transcription.value = recited;
       tips.value = _buildLocalTips(evaluation);
@@ -336,18 +337,6 @@ class HifzController extends GetxController {
         _trackRecitedVerses();
         _saveHifzSessionStats(score.value);
       }
-
-      // تحسين النصائح عبر Gemini في الخلفية — النتيجة معروضة بالفعل،
-      // وإن فشل الاتصال تبقى النصائح المحلية كما هي
-      _refineTipsWithGemini(
-        targetText: targetWords.join(' '),
-        recitedText: recited,
-        wrongWords: evaluation.words
-            .where((w) => !w.isCorrect)
-            .map((w) => w.text)
-            .toList(),
-        session: session,
-      );
     } catch (e) {
       debugPrint('Hifz evaluation error: $e');
       Get.snackbar(
@@ -375,9 +364,15 @@ class HifzController extends GetxController {
 
   /// جلب كلمات المقطع المستهدف (نص مبسط بالتشكيل) مع كاش محلي للسورة كاملة
   /// حتى يعمل التسميع المتكرر بدون إنترنت بعد أول تحميل.
+  List<int> _targetAyahs = [];
+  List<int> _targetWordInAyah = [];
+
+  /// سورة آخر تقييم (لفتح تدريب نطق الكلمات المظللة).
+  final RxInt evaluatedSurahId = 0.obs;
+
   Future<List<String>> _fetchTargetDisplayWords() async {
     final surahId = _currentSurahId();
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     final cacheKey = 'hifz_surah_text_simple_$surahId';
 
     List<String>? ayahTexts;
@@ -413,194 +408,63 @@ class HifzController extends GetxController {
     final int start = startAyah.value.clamp(1, ayahTexts.length).toInt();
     final int end = endAyah.value.clamp(start, ayahTexts.length).toInt();
     final slice = ayahTexts.sublist(start - 1, end);
-    return slice
-        .join(' ')
-        .split(RegExp(r'\s+'))
-        .where((w) => w.trim().isNotEmpty)
-        .toList();
+    final words = <String>[];
+    _targetAyahs = [];
+    _targetWordInAyah = [];
+    for (var k = 0; k < slice.length; k++) {
+      final ayahWords = slice[k]
+          .split(RegExp(r'\s+'))
+          .where((w) => w.trim().isNotEmpty)
+          .toList();
+      for (var w = 0; w < ayahWords.length; w++) {
+        words.add(ayahWords[w]);
+        _targetAyahs.add(start + k);
+        _targetWordInAyah.add(w + 1);
+      }
+    }
+    return words;
   }
 
   String _stripLeadingBasmala(String text) {
     final words = text.trim().split(RegExp(r'\s+'));
     if (words.length < 5) return text;
-    final head = words.take(4).map(_normalizeForMatch).join(' ');
+    final head = words.take(4).map(RecitationEvaluator.normalize).join(' ');
     if (head == 'بسم الله الرحمن الرحيم') {
       return words.sublist(4).join(' ');
     }
     return text;
   }
 
-  /// تطبيع الكلمة للمقارنة: إزالة التشكيل وعلامات الضبط وتوحيد صور الحروف
-  /// التي يكتبها محرك التعرف بشكل مختلف عن الرسم القرآني.
-  String _normalizeForMatch(String input) {
-    var s = input;
-    s = s.replaceAll(
-      RegExp(
-        r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF\u0640]',
-      ),
-      '',
-    );
-    s = s.replaceAll(RegExp('[أإآٱ]'), 'ا');
-    s = s.replaceAll('ة', 'ه');
-    s = s.replaceAll('ى', 'ي');
-    s = s.replaceAll('ؤ', 'و');
-    s = s.replaceAll('ئ', 'ي');
-    s = s.replaceAll('ء', '');
-    s = s.replaceAll(RegExp(r'[^\u0621-\u064A]'), '');
-    return s;
-  }
-
-  double _similarity(String a, String b) {
-    if (a == b) return 1.0;
-    if (a.isEmpty || b.isEmpty) return 0.0;
-    if ((a.length - b.length).abs() > 3) return 0.0;
-    final dist = _levenshtein(a, b);
-    final maxLen = math.max(a.length, b.length);
-    return 1.0 - dist / maxLen;
-  }
-
-  int _levenshtein(String a, String b) {
-    final m = a.length, n = b.length;
-    var prev = List<int>.generate(n + 1, (j) => j);
-    var curr = List<int>.filled(n + 1, 0);
-    for (int i = 1; i <= m; i++) {
-      curr[0] = i;
-      for (int j = 1; j <= n; j++) {
-        final cost = a[i - 1] == b[j - 1] ? 0 : 1;
-        curr[j] = math.min(
-          math.min(curr[j - 1] + 1, prev[j] + 1),
-          prev[j - 1] + cost,
-        );
-      }
-      final tmp = prev;
-      prev = curr;
-      curr = tmp;
-    }
-    return prev[n];
-  }
-
-  List<String> _stripPrefixIfMatch(List<String> words, List<String> prefix) {
-    if (words.length < prefix.length) return words;
-    for (int i = 0; i < prefix.length; i++) {
-      if (_similarity(words[i], prefix[i]) < 0.75) return words;
-    }
-    return words.sublist(prefix.length);
-  }
-
-  /// التقييم المحلي الحتمي: محاذاة كلمات المقطع المستهدف مع الكلمات المنطوقة
-  /// (برمجة ديناميكية بأسلوب المسافة التحريرية) وتحديد صحة كل كلمة.
-  _LocalEvaluation _evaluateLocally(
-    List<String> displayWords,
-    String recitedText,
-  ) {
-    const double threshold = 0.75;
-    const double delCost = 1.0; // كلمة مستهدفة فاتت القارئ
-    const double insCost = 0.8; // كلمة زائدة نطقها القارئ
-
-    final targetNorm = displayWords.map(_normalizeForMatch).toList();
-    var spokenNorm = recitedText
-        .split(RegExp(r'\s+'))
-        .map(_normalizeForMatch)
-        .where((w) => w.isNotEmpty)
-        .toList();
-
-    // الاستعاذة لا تُحسب على القارئ، والبسملة كذلك إن لم تكن ضمن المقطع نفسه
-    spokenNorm = _stripPrefixIfMatch(spokenNorm, const [
-      'اعوذ',
-      'بالله',
-      'من',
-      'الشيطان',
-      'الرجيم',
-    ]);
-    const basmala = ['بسم', 'الله', 'الرحمن', 'الرحيم'];
-    final targetStartsWithBasmala =
-        targetNorm.length >= 4 &&
-        targetNorm.sublist(0, 4).join(' ') == basmala.join(' ');
-    if (!targetStartsWithBasmala) {
-      spokenNorm = _stripPrefixIfMatch(spokenNorm, basmala);
-    }
-
-    final n = targetNorm.length;
-    final m = spokenNorm.length;
-
-    final sim = List.generate(
-      n,
-      (i) => List<double>.generate(
-        m,
-        (j) => _similarity(targetNorm[i], spokenNorm[j]),
-      ),
-    );
-
-    final dp = List.generate(n + 1, (_) => List<double>.filled(m + 1, 0));
-    for (int i = 1; i <= n; i++) {
-      dp[i][0] = i * delCost;
-    }
-    for (int j = 1; j <= m; j++) {
-      dp[0][j] = j * insCost;
-    }
-    for (int i = 1; i <= n; i++) {
-      for (int j = 1; j <= m; j++) {
-        final s = sim[i - 1][j - 1];
-        // المطابقة الجيدة شبه مجانية، والمحاولة الخاطئة أرخص من (حذف + زيادة)
-        // حتى تنحاز المحاذاة لاعتبارها كلمة منطوقة خاطئة لا كلمتين منفصلتين
-        final double subCost = s >= threshold ? (1.0 - s) * 0.5 : 1.5;
-        dp[i][j] = math.min(
-          dp[i - 1][j - 1] + subCost,
-          math.min(dp[i - 1][j] + delCost, dp[i][j - 1] + insCost),
-        );
-      }
-    }
-
-    // التتبع العكسي لتحديد الكلمات المستهدفة التي قوبلت بنطق صحيح
-    final matched = List<bool>.filled(n, false);
-    int i = n, j = m;
-    while (i > 0 && j > 0) {
-      final s = sim[i - 1][j - 1];
-      final double subCost = s >= threshold ? (1.0 - s) * 0.5 : 1.5;
-      if ((dp[i][j] - (dp[i - 1][j - 1] + subCost)).abs() < 1e-9) {
-        matched[i - 1] = s >= threshold;
-        i--;
-        j--;
-      } else if ((dp[i][j] - (dp[i - 1][j] + delCost)).abs() < 1e-9) {
-        i--;
-      } else {
-        j--;
-      }
-    }
-
-    final correct = matched.where((x) => x).length;
-    final double computedScore = n == 0
-        ? 0.0
-        : (100.0 * correct / n).clamp(0.0, 100.0).toDouble();
-
-    int trailingMissed = 0;
-    for (int k = n - 1; k >= 0 && !matched[k]; k--) {
-      trailingMissed++;
-    }
-
-    return _LocalEvaluation(
-      score: computedScore.roundToDouble(),
-      words: [
-        for (int k = 0; k < n; k++)
-          EvaluationWord(text: displayWords[k], isCorrect: matched[k]),
-      ],
-      trailingMissed: trailingMissed,
-    );
-  }
-
-  List<String> _buildLocalTips(_LocalEvaluation evaluation) {
+  List<String> _buildLocalTips(RecitationResult evaluation) {
     final wrong = evaluation.words
-        .where((w) => !w.isCorrect)
+        .where((w) => w.status == WordStatus.wrong)
         .map((w) => w.text)
         .toList();
-    if (wrong.isEmpty) {
+    final missed = evaluation.words
+        .where((w) => w.status == WordStatus.missed)
+        .map((w) => w.text)
+        .toList();
+    if (wrong.isEmpty && missed.isEmpty && evaluation.extras.isEmpty) {
       return [
         'ما شاء الله، تسميع متقن بدون أخطاء! ثبّت حفظك بإعادة التسميع غداً.',
       ];
     }
-    final localTips = <String>[
-      'راجع نطق الكلمات المظللة بالأحمر: ${wrong.take(6).join('، ')}',
-    ];
+    final localTips = <String>[];
+    if (wrong.isNotEmpty) {
+      localTips.add(
+        'راجع نطق الكلمات المظللة بالأحمر (سمع التطبيق غيرها): ${wrong.take(6).join('، ')}',
+      );
+    }
+    if (missed.isNotEmpty) {
+      localTips.add(
+        'كلمات فاتتك ولم تُنطق (مظللة بالبرتقالي): ${missed.take(6).join('، ')}',
+      );
+    }
+    if (evaluation.extras.isNotEmpty) {
+      localTips.add(
+        'نطقتَ كلمات زائدة عن المقطع: ${evaluation.extras.take(6).join('، ')}',
+      );
+    }
     if (evaluation.trailingMissed >= 3) {
       localTips.add(
         'يبدو أنك توقفت قبل إتمام المقطع — راجع الآيات الأخيرة من المصحف ثم أعد التسميع.',
@@ -614,98 +478,15 @@ class HifzController extends GetxController {
     localTips.add(
       'استمع لتلاوة قارئك المفضل لهذا المقطع ثم سمّع مرة أخرى لتثبيت الحفظ.',
     );
+    localTips.add(
+      'ملاحظة: التعرف على الكلام قد يخطئ في التقاط كلمة سليمة، فاعتبر التظليل مؤشراً لا حكماً.',
+    );
     return localTips;
-  }
-
-  /// نصائح مخصصة عبر الخادم الوسيط (الذي يحمل مفتاح Gemini على استضافتك).
-  /// تُستبدل النصائح المحلية فقط عند نجاح الطلب وبقاء نفس جلسة التقييم.
-  ///
-  /// طبقات توفير الحصة قبل أي نداء شبكة:
-  /// 1. تخطٍّ كامل عند الإتقان (لا أخطاء) — النصيحة المحلية كافية
-  /// 2. كاش محلي: إعادة تسميع نفس المقطع بنفس الأخطاء (طبيعة الحفظ تكرار)
-  ///    تُجاب من الجهاز مباشرة بلا أي طلب
-  Future<void> _refineTipsWithGemini({
-    required String targetText,
-    required String recitedText,
-    required List<String> wrongWords,
-    required int session,
-  }) async {
-    // الخادم الوسيط غير مُفعَّل — نكتفي بالنصائح المحلية بلا أي نداء
-    if (_tipsProxyUrl.isEmpty) return;
-
-    // تسميع متقن — لا حاجة لاستهلاك الحصة، النصيحة المحلية مناسبة تماماً
-    if (wrongWords.isEmpty) return;
-
-    try {
-      final prefs = Get.find<SharedPreferences>();
-
-      // كاش محلي بمفتاح ثابت من المقطع والأخطاء
-      final cacheKey =
-          'hifz_tips_cache_${_stableHash('$targetText|${wrongWords.join(',')}')}';
-      final cachedTips = prefs.getStringList(cacheKey);
-      if (cachedTips != null && cachedTips.isNotEmpty) {
-        if (session == _evalSession) tips.value = cachedTips;
-        return;
-      }
-
-      // معرّف جهاز ثابت لعدّاد الاستهلاك اليومي على الخادم
-      var deviceId = prefs.getString('hifz_device_id');
-      if (deviceId == null) {
-        deviceId =
-            '${DateTime.now().millisecondsSinceEpoch}${math.Random().nextInt(999999)}';
-        await prefs.setString('hifz_device_id', deviceId);
-      }
-
-      final response = await http
-          .post(
-            Uri.parse(_tipsProxyUrl),
-            headers: {
-              'Content-Type': 'application/json',
-              'X-App-Token': _tipsProxyToken,
-            },
-            body: jsonEncode({
-              'target': targetText,
-              'recited': recitedText,
-              'wrong': wrongWords,
-              'device': deviceId,
-            }),
-          )
-          .timeout(const Duration(seconds: 20));
-
-      if (response.statusCode != 200) {
-        debugPrint('AI tips skipped: status ${response.statusCode}');
-        return;
-      }
-      final data = jsonDecode(utf8.decode(response.bodyBytes));
-      final refined = data['tips'] != null
-          ? List<String>.from(data['tips'])
-          : <String>[];
-      if (refined.isNotEmpty) {
-        await prefs.setStringList(cacheKey, refined);
-        if (session == _evalSession) {
-          tips.value = refined;
-        }
-      }
-    } catch (e) {
-      // فشل النصائح الذكية لا يؤثر على النتيجة — تبقى النصائح المحلية
-      debugPrint('AI tips skipped: $e');
-    }
-  }
-
-  /// بصمة نصية ثابتة عبر التشغيلات (FNV-1a) — String.hashCode في Dart
-  /// غير مضمون الثبات بين المنصات فلا يصلح مفتاح كاش دائم
-  String _stableHash(String input) {
-    int hash = 0x811C9DC5;
-    for (final code in input.codeUnits) {
-      hash ^= code;
-      hash = (hash * 0x01000193) & 0xFFFFFFFF;
-    }
-    return hash.toRadixString(16);
   }
 
   void _trackRecitedVerses() {
     try {
-      final prefs = Get.find<SharedPreferences>();
+      final prefs = Get.find<AppStorage>();
       final todayStr = DateTime.now().toIso8601String().split('T')[0];
       final readKey = 'verses_read_$todayStr';
       final readListKey = 'unique_verses_read_list_$todayStr';
@@ -751,34 +532,13 @@ class HifzController extends GetxController {
     }
   }
 
-  void _updateStreak(SharedPreferences prefs, String todayStr) {
-    const String streakKey = 'suluk_streak';
-    const String lastReadDateKey = 'suluk_last_read_date';
-
-    final int currentStreak = prefs.getInt(streakKey) ?? 0;
-    final String? lastReadDate = prefs.getString(lastReadDateKey);
-
-    if (lastReadDate == null) {
-      prefs.setInt(streakKey, 1);
-      prefs.setString(lastReadDateKey, todayStr);
-    } else if (lastReadDate != todayStr) {
-      final lastDate = DateTime.parse(lastReadDate);
-      final todayDate = DateTime.parse(todayStr);
-      final difference = todayDate.difference(lastDate).inDays;
-
-      if (difference == 1) {
-        prefs.setInt(streakKey, currentStreak + 1);
-        prefs.setString(lastReadDateKey, todayStr);
-      } else if (difference > 1) {
-        prefs.setInt(streakKey, 1);
-        prefs.setString(lastReadDateKey, todayStr);
-      }
-    }
+  void _updateStreak(AppStorage prefs, String todayStr) {
+    StreakService(prefs).record(DateTime.parse(todayStr));
   }
 
   void _saveHifzSessionStats(double sessionScore) {
     try {
-      final prefs = Get.find<SharedPreferences>();
+      final prefs = Get.find<AppStorage>();
       // زيادة عداد الجلسات
       final sessions = (prefs.getInt('hifz_sessions_count') ?? 0) + 1;
       prefs.setInt('hifz_sessions_count', sessions);
@@ -801,23 +561,4 @@ class HifzController extends GetxController {
   String _stripTashkeel(String input) {
     return input.replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '');
   }
-}
-
-class _LocalEvaluation {
-  final double score;
-  final List<EvaluationWord> words;
-  final int trailingMissed;
-
-  _LocalEvaluation({
-    required this.score,
-    required this.words,
-    required this.trailingMissed,
-  });
-}
-
-class EvaluationWord {
-  final String text;
-  final bool isCorrect;
-
-  EvaluationWord({required this.text, required this.isCorrect});
 }

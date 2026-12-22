@@ -6,8 +6,16 @@ import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 import 'package:murattel_qoraan_app/core/routes/app_pages.dart';
 import 'package:murattel_qoraan_app/core/bindings/initial_binding.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:murattel_qoraan_app/screens/dhikr_companion_screen/overlay/dhikr_overlay.dart';
+
+/// نقطة دخول الفقاعة العائمة (محرّك مستقل يشغّله flutter_overlay_window).
+@pragma('vm:entry-point')
+void overlayMain() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const DhikrOverlay());
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,9 +32,9 @@ void main() async {
     Get.log('فشل تهيئة خدمة الصوت الخلفي: $e');
   }
 
-  // Initialize SharedPreferences and register it for DI
-  final prefs = await SharedPreferences.getInstance();
-  Get.put<SharedPreferences>(prefs, permanent: true);
+  // Initialize AppStorage and register it for DI
+  final prefs = await AppStorage.create();
+  Get.put<AppStorage>(prefs, permanent: true);
 
   // ملاحظة: تهيئة الإشعارات وطلب صلاحياتها انتقلت إلى MainController.onInit()
   // — بعد ظهور الشاشة الرئيسية فعليًا، وليس هنا أثناء الإقلاع. راجع

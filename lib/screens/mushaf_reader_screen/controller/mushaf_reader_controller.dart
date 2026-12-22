@@ -1,17 +1,20 @@
+import 'package:murattel_qoraan_app/core/services/streak_service.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import '../../../core/controllers/audio_controller.dart';
 import '../../../core/models/reciter.dart';
-import '../../../core/routes/app_routes.dart';
 import '../../home_screen/controller/home_controller.dart';
 
 class MushafReaderController extends GetxController {
@@ -21,8 +24,23 @@ class MushafReaderController extends GetxController {
   // Static cache for offline Quran database
   static List<dynamic>? _cachedQuranData;
 
-  late final int surahId;
-  late final String surahName;
+  // السورة الحالية — تتغير عند السحب الأفقي بين السور (PageView)
+  final _surahId = 1.obs;
+  final _surahName = ''.obs;
+  int get surahId => _surahId.value;
+  String get surahName => _surahName.value;
+
+  /// اسم أي سورة بالرقم (لعرضه في صفحات السور المجاورة أثناء السحب).
+  String surahNameFor(int id) => _surahNames[id - 1];
+
+  /// آية الدخول من المسار (-1 عند التنقل بين السور بالسحب).
+  int _initialAyahIndex = -1;
+
+  /// رقم آخر تحميل — يُبطل التحميل القديم إذا تبدّلت السورة بسرعة.
+  int _loadToken = 0;
+
+  late final PageController pageController;
+  final hasLoadedOnce = false.obs;
 
   final isLoading = true.obs;
   final hasError = false.obs;
@@ -79,8 +97,10 @@ class MushafReaderController extends GetxController {
     scrollController = ScrollController();
 
     // Read route arguments
-    surahId = Get.arguments['id'] ?? 1;
-    surahName = Get.arguments['name'] ?? '';
+    _surahId.value = Get.arguments['id'] ?? 1;
+    _surahName.value = Get.arguments['name'] ?? '';
+    _initialAyahIndex = Get.arguments['initialAyahIndex'] ?? -1;
+    pageController = PageController(initialPage: surahId - 1);
 
     _loadSettings();
     _fetchSurahData();
@@ -94,6 +114,7 @@ class MushafReaderController extends GetxController {
     _isAudioLoadingSubscription?.cancel();
     _playingAyahIndexSubscription?.cancel();
     scrollController.dispose();
+    pageController.dispose();
     super.onClose();
   }
 
@@ -129,7 +150,7 @@ class MushafReaderController extends GetxController {
   }
 
   Future<void> _loadSettings() async {
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     arFontSize.value = prefs.getDouble(_arFontKey) ?? 24.0;
     enFontSize.value = prefs.getDouble(_enFontKey) ?? 14.0;
 
@@ -137,36 +158,72 @@ class MushafReaderController extends GetxController {
     final favList = prefs.getStringList('mushaf_favorites_list') ?? [];
     favoriteAyahs.assignAll(favList);
 
-    // Check if initial ayah index was passed from navigation
-    final initialAyah = Get.arguments['initialAyahIndex'] ?? -1;
-    if (initialAyah >= 0) {
-      selectedAyahIndex.value = initialAyah;
-    } else {
-      // Check if this surah is bookmarked and load index
-      final bookmarkedId = prefs.getInt(_bookmarkSurahIdKey);
-      if (bookmarkedId == surahId) {
-        bookmarkedAyahIndex.value = prefs.getInt(_bookmarkAyahIndexKey) ?? -1;
-        if (bookmarkedAyahIndex.value >= 0) {
-          selectedAyahIndex.value = bookmarkedAyahIndex.value;
-        }
+    _loadBookmarkForCurrentSurah();
+  }
+
+  /// آية الدخول من المسار إن وُجدت، وإلا موضع العلامة المحفوظة لهذه السورة.
+  void _loadBookmarkForCurrentSurah() {
+    final prefs = Get.find<AppStorage>();
+    if (_initialAyahIndex >= 0) {
+      selectedAyahIndex.value = _initialAyahIndex;
+      return;
+    }
+    final bookmarkedId = prefs.getInt(_bookmarkSurahIdKey);
+    if (bookmarkedId == surahId) {
+      bookmarkedAyahIndex.value = prefs.getInt(_bookmarkAyahIndexKey) ?? -1;
+      if (bookmarkedAyahIndex.value >= 0) {
+        selectedAyahIndex.value = bookmarkedAyahIndex.value;
       }
     }
   }
 
+  /// عند انتهاء السحب الأفقي: ننتقل إلى السورة التي استقرت الصفحة عليها.
+  void onPageSettled() {
+    final page = pageController.page;
+    if (page == null) return;
+    switchToSurah(page.round() + 1);
+  }
+
+  /// تبديل السورة داخل الشاشة نفسها (دون استبدال المسار).
+  Future<void> switchToSurah(int id) async {
+    if (id < 1 || id > 114 || id == surahId) return;
+
+    // إيقاف الصوت الحالي لمنع التداخل بين سورتين
+    audioController.audioPlayer.stop();
+
+    _initialAyahIndex = -1;
+    _surahId.value = id;
+    _surahName.value = surahNameFor(id);
+
+    arVerses.clear();
+    enVerses.clear();
+    tafseerVerses.clear();
+    ayahScrollOffsets.clear();
+    selectedAyahIndex.value = 0;
+    playingAyahIndex.value = -1;
+    bookmarkedAyahIndex.value = -1;
+    isSurahDownloaded.value = false;
+
+    _loadBookmarkForCurrentSurah();
+    if (scrollController.hasClients) scrollController.jumpTo(0);
+    await _fetchSurahData();
+  }
+
   Future<void> updateArFontSize(double size) async {
     arFontSize.value = size;
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     await prefs.setDouble(_arFontKey, size);
     calculateScrollOffsets();
   }
 
   Future<void> updateEnFontSize(double size) async {
     enFontSize.value = size;
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     await prefs.setDouble(_enFontKey, size);
   }
 
   Future<void> _fetchSurahData() async {
+    final token = ++_loadToken;
     isLoading.value = true;
     hasError.value = false;
 
@@ -178,6 +235,7 @@ class MushafReaderController extends GetxController {
         );
         _cachedQuranData = jsonDecode(jsonString) as List<dynamic>;
       }
+      if (token != _loadToken) return; // تبدّلت السورة أثناء التحميل
 
       final surah = _cachedQuranData!.firstWhere(
         (s) => s['number'] == surahId,
@@ -205,6 +263,7 @@ class MushafReaderController extends GetxController {
 
         calculateScrollOffsets();
         isLoading.value = false;
+        hasLoadedOnce.value = true;
         _scrollToBookmarkAfterInit();
         checkIfDownloaded();
         fetchTafseerData(); // Fetch Tafseer data asynchronously in the background
@@ -296,7 +355,7 @@ class MushafReaderController extends GetxController {
   }
 
   void _scrollToBookmarkAfterInit() {
-    final initialAyah = Get.arguments['initialAyahIndex'] ?? -1;
+    final initialAyah = _initialAyahIndex;
     if (initialAyah >= 0 && initialAyah < arVerses.length) {
       Future.delayed(const Duration(milliseconds: 600), () {
         scrollToAyah(initialAyah);
@@ -327,7 +386,7 @@ class MushafReaderController extends GetxController {
 
   // Bookmarking / Favoriting
   Future<void> toggleBookmark(int ayahIndex) async {
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     final key = '$surahId-$ayahIndex';
 
     if (favoriteAyahs.contains(key)) {
@@ -377,7 +436,7 @@ class MushafReaderController extends GetxController {
   }
 
   String _getReciterId() {
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     return Reciters.selected(prefs).audioId;
   }
 
@@ -626,7 +685,7 @@ class MushafReaderController extends GetxController {
 
   void _trackAyahRead(int globalAyahNumber) {
     try {
-      final prefs = Get.find<SharedPreferences>();
+      final prefs = Get.find<AppStorage>();
       final todayStr = DateTime.now().toIso8601String().split(
         'T',
       )[0]; // yyyy-MM-dd
@@ -665,29 +724,8 @@ class MushafReaderController extends GetxController {
     }
   }
 
-  void _updateStreak(SharedPreferences prefs, String todayStr) {
-    const String streakKey = 'suluk_streak';
-    const String lastReadDateKey = 'suluk_last_read_date';
-
-    final int currentStreak = prefs.getInt(streakKey) ?? 0;
-    final String? lastReadDate = prefs.getString(lastReadDateKey);
-
-    if (lastReadDate == null) {
-      prefs.setInt(streakKey, 1);
-      prefs.setString(lastReadDateKey, todayStr);
-    } else if (lastReadDate != todayStr) {
-      final lastDate = DateTime.parse(lastReadDate);
-      final todayDate = DateTime.parse(todayStr);
-      final difference = todayDate.difference(lastDate).inDays;
-
-      if (difference == 1) {
-        prefs.setInt(streakKey, currentStreak + 1);
-        prefs.setString(lastReadDateKey, todayStr);
-      } else if (difference > 1) {
-        prefs.setInt(streakKey, 1);
-        prefs.setString(lastReadDateKey, todayStr);
-      }
-    }
+  void _updateStreak(AppStorage prefs, String todayStr) {
+    StreakService(prefs).record(DateTime.parse(todayStr));
   }
 
   void playPreviousAyah() {
@@ -911,33 +949,4 @@ class MushafReaderController extends GetxController {
     'الفَلَق',
     'النَّاس',
   ];
-
-  /// الانتقال إلى السورة التالية (إذا لم تكن آخر سورة)
-  void navigateToNextSurah() {
-    if (surahId >= 114) return; // لا يمكن التقدم بعد سورة الناس
-    final int nextId = surahId + 1;
-    final String nextName = _surahNames[nextId - 1]; // index = id - 1
-    _navigateToSurah(nextId, nextName);
-  }
-
-  /// الانتقال إلى السورة السابقة (إذا لم تكن أول سورة)
-  void navigateToPrevSurah() {
-    if (surahId <= 1) return; // لا يمكن الرجوع قبل سورة الفاتحة
-    final int prevId = surahId - 1;
-    final String prevName = _surahNames[prevId - 1]; // index = id - 1
-    _navigateToSurah(prevId, prevName);
-  }
-
-  /// التنقل الداخلي: يوقف الصوت ويستبدل الشاشة الحالية بالسورة المطلوبة
-  void _navigateToSurah(int id, String name) {
-    // إيقاف الصوت الحالي فوراً لمنع التداخل الصوتي
-    audioController.audioPlayer.stop();
-
-    // الانتقال إلى السورة الجديدة باستبدال الشاشة الحالية (offNamed)
-    Get.offNamed(
-      Routes.mushafReader,
-      arguments: {'id': id, 'name': name, 'initialAyahIndex': -1},
-      preventDuplicates: false,
-    );
-  }
 }

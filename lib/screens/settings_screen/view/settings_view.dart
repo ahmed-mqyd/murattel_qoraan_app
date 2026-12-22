@@ -8,6 +8,7 @@ import 'package:murattel_qoraan_app/core/images/images_const.dart';
 import 'package:murattel_qoraan_app/core/models/reciter.dart';
 import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
+
 import '../controller/settings_controller.dart';
 
 class SettingsView extends GetView<SettingsController> {

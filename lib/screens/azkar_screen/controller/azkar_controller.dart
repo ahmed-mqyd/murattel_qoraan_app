@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import 'package:murattel_qoraan_app/core/controllers/audio_controller.dart';
 import 'package:murattel_qoraan_app/core/data/azkar_library_data.dart';
 import 'package:murattel_qoraan_app/screens/home_screen/controller/home_controller.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 
 class Dhikr {
   final String text;
@@ -33,7 +33,7 @@ class Dhikr {
 }
 
 class AzkarController extends GetxController {
-  late final SharedPreferences _prefs;
+  late final AppStorage _prefs;
   final RxString selectedCategory = 'morning'.obs;
   final favoriteAzkar = <String>[].obs;
 
@@ -47,7 +47,7 @@ class AzkarController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    _prefs = Get.find<SharedPreferences>();
+    _prefs = Get.find<AppStorage>();
     fontSize.value = _prefs.getDouble('azkar_font_size') ?? 22.0;
     final favs = _prefs.getStringList('azkar_favorites_list') ?? [];
     favoriteAzkar.assignAll(favs);

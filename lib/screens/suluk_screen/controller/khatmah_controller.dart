@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
+
 import '../../../core/notification_services/notification_services.dart';
 import '../../suluk_screen/controller/suluk_controller.dart';
 
@@ -58,7 +59,7 @@ class KhatmahController extends GetxController {
 
   // ── Persistence ────────────────────────────────────────────────
   void _loadFromPrefs() {
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     isActive.value = prefs.getBool(_keyIsActive) ?? false;
     khatmahDays.value = prefs.getInt(_keyDays) ?? 30;
     totalPagesRead.value = prefs.getInt(_keyTotalPages) ?? 0;
@@ -82,7 +83,7 @@ class KhatmahController extends GetxController {
   // ── Start Khatmah ──────────────────────────────────────────────
   Future<void> startKhatmah(int days, {int hour = 20}) async {
     isLoading.value = true;
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
 
     khatmahDays.value = days;
     notifyHour.value = hour;
@@ -112,7 +113,7 @@ class KhatmahController extends GetxController {
     if (!isActive.value) return;
     if (totalPagesRead.value >= totalPages) return;
 
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     final todayStr = DateTime.now().toIso8601String().split('T')[0];
 
     totalPagesRead.value++;
@@ -137,7 +138,7 @@ class KhatmahController extends GetxController {
 
   // ── Reset Khatmah ──────────────────────────────────────────────
   Future<void> resetKhatmah() async {
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     await prefs.setBool(_keyIsActive, false);
     await prefs.setInt(_keyTotalPages, 0);
     await prefs.remove(_keyStartDate);
@@ -150,14 +151,16 @@ class KhatmahController extends GetxController {
     _startDate = null;
   }
 
-  void _onKhatmahComplete(SharedPreferences prefs) {
+  void _onKhatmahComplete(AppStorage prefs) {
     // بعد اكتمال الختمة يتم عرض رسالة مبارك
     Get.dialog(
       Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
           backgroundColor: const Color(0xFF003527),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

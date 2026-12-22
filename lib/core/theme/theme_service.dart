@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 
 class ThemeController extends GetxController {
   // RxString to hold the theme mode: 'light', 'dark', 'sepia', or 'system'
@@ -31,16 +31,19 @@ class ThemeController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     _themeMode.value = prefs.getString('settings_theme_mode') ?? 'system';
   }
 
   Future<void> setThemeMode(String mode) async {
-    if (mode == 'light' || mode == 'dark' || mode == 'sepia' || mode == 'system') {
+    if (mode == 'light' ||
+        mode == 'dark' ||
+        mode == 'sepia' ||
+        mode == 'system') {
       _themeMode.value = mode;
-      final prefs = Get.find<SharedPreferences>();
+      final prefs = Get.find<AppStorage>();
       await prefs.setString('settings_theme_mode', mode);
-      
+
       if (mode == 'light') {
         Get.changeThemeMode(ThemeMode.light);
       } else if (mode == 'dark') {
@@ -76,7 +79,8 @@ class ThemeColors {
     final themeController = Get.find<ThemeController>();
     final mode = themeController.themeModeString;
 
-    final bool isDark = mode == 'dark' || (mode == 'system' && Get.isPlatformDarkMode);
+    final bool isDark =
+        mode == 'dark' || (mode == 'system' && Get.isPlatformDarkMode);
     final bool isSepia = mode == 'sepia';
 
     if (isDark) {

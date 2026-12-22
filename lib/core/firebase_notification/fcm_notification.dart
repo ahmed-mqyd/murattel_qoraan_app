@@ -34,7 +34,7 @@
 //       );
 
 //       localNotificationsPlugin = FlutterLocalNotificationsPlugin();
-      
+
 //       await localNotificationsPlugin
 //           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
 //           ?.createNotificationChannel(channel);
@@ -85,9 +85,9 @@
 //   void initializeForegroundNotification() {
 //     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
 //       debugPrint('Foreground Message: ${message.data}');
-      
+
 //       RemoteNotification? notification = message.notification;
-      
+
 //       String title = notification?.title ?? message.data['title'] ?? LocaleKeys.newAlert.tr;
 //       String body = notification?.body ?? message.data['body'] ?? "";
 
@@ -143,7 +143,7 @@
 //   static void _staticControlNotificationNavigation(Map<String, dynamic> data) {
 //     debugPrint('Navigating with data: $data');
 //     final String? type = data['type'];
-    
+
 //     if (type != null) {
 //       switch (type) {
 //         case 'request':

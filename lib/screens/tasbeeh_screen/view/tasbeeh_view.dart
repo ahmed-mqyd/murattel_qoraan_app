@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
+
 import '../controller/tasbeeh_controller.dart';
 
 class TasbeehView extends GetView<TasbeehController> {
@@ -95,7 +96,8 @@ class TasbeehView extends GetView<TasbeehController> {
                         ),
                       ),
                       child: TextApp(
-                        text: 'الدورات: ${_toArabicNumbers(controller.cycleCount.value.toString())}',
+                        text:
+                            'الدورات: ${_toArabicNumbers(controller.cycleCount.value.toString())}',
                         color: goldColor,
                         fontSize: 14.sp,
                         fontWeight: FontWeight.bold,
@@ -175,9 +177,7 @@ class TasbeehView extends GetView<TasbeehController> {
                   text: zikr.text,
                   color: isSelected ? Colors.white : text,
                   fontSize: 13.sp,
-                  fontWeight: isSelected
-                      ? FontWeight.bold
-                      : FontWeight.normal,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 ),
               ),
             );
@@ -492,9 +492,7 @@ class TasbeehView extends GetView<TasbeehController> {
   void _showResetDialog() {
     Get.defaultDialog(
       title: 'إعادة تعيين العداد',
-      titleStyle: TextApp.style(
-        fontWeight: FontWeight.bold,
-      ),
+      titleStyle: TextApp.style(fontWeight: FontWeight.bold),
       middleText: 'هل تريد تصفير العداد الحالي أم إعادة تعيين كل البيانات؟',
       middleTextStyle: TextApp.style(),
       backgroundColor: Colors.white,

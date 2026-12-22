@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:geolocator/geolocator.dart';
@@ -66,7 +67,8 @@ class LocationServices {
       }
 
       LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
         return null;
       }
 
@@ -79,7 +81,7 @@ class LocationServices {
       );
     } catch (e) {
       debugPrint('Error determining position: $e');
-      
+
       // Fallback to last known position
       try {
         return await Geolocator.getLastKnownPosition();
@@ -101,7 +103,7 @@ class LocationServices {
         final city = data['city'] as String?;
         final locality = data['locality'] as String?;
         final subdivision = data['principalSubdivision'] as String?;
-        
+
         if (city != null && city.isNotEmpty) return city;
         if (locality != null && locality.isNotEmpty) return locality;
         if (subdivision != null && subdivision.isNotEmpty) return subdivision;

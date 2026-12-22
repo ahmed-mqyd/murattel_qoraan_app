@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
+
 import '../../../core/controllers/audio_controller.dart';
 import '../../../core/models/reciter.dart';
 import '../../../core/services/audio_download_service.dart';
@@ -27,7 +28,7 @@ class DownloadsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     reciter.value = Reciters.selected(prefs);
     refreshStates();
   }

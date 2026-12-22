@@ -44,10 +44,7 @@ class _FadeInState extends State<FadeIn> {
   @override
   Widget build(BuildContext context) {
     if (!_isVisible) {
-      return Opacity(
-        opacity: 0.0,
-        child: widget.child,
-      );
+      return Opacity(opacity: 0.0, child: widget.child);
     }
 
     return TweenAnimationBuilder<double>(
@@ -58,16 +55,14 @@ class _FadeInState extends State<FadeIn> {
         final double opacity = value;
         final double currentSlide = (1.0 - value) * widget.slideOffset;
         final double currentHoriz = (1.0 - value) * widget.horizontalOffset;
-        final double currentScale = widget.startScale + (value * (1.0 - widget.startScale));
+        final double currentScale =
+            widget.startScale + (value * (1.0 - widget.startScale));
 
         return Opacity(
           opacity: opacity,
           child: Transform.translate(
             offset: Offset(currentHoriz, currentSlide),
-            child: Transform.scale(
-              scale: currentScale,
-              child: child,
-            ),
+            child: Transform.scale(scale: currentScale, child: child),
           ),
         );
       },

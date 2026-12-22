@@ -1,21 +1,36 @@
 import 'dart:math';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
+import 'package:murattel_qoraan_app/core/data/spoken_reminders_data.dart';
+import 'package:murattel_qoraan_app/core/services/spoken_reminder_planner.dart';
 import 'package:murattel_qoraan_app/core/utils/prayer_time_utils.dart';
 
 /// نطاقات IDs الإشعارات المحجوزة لكل نوع، لتفادي تصادمها عند إضافة نوع جديد:
-/// 1-2 الأذكار | 10-16 التذكيرات العشوائية | 100-104 الصلوات | 200 الختمة
+/// 1-2 الأذكار | 10-16 التذكيرات العشوائية | 100-139 الصلوات (٧ أيام × ٥) | 200 الختمة | 210 ورد الحفظ | 220 آية اليوم | 300-399 التذكيرات الناطقة
 class _NotificationIds {
   static const int azkarMorning = 1;
   static const int azkarEvening = 2;
   static const int reminderBase = 10; // 10..16 (7 أيام)
-  static const int prayerBase = 100; // 100..104 (5 صلوات)
+  static const int prayerBase = 100; // 100..139 (٧ أيام × ٥ صلوات)
+  static const int prayerMax = 139;
   static const int khatmah = 200;
+  static const int hifzDaily = 210;
+  static const int dailyAyah = 220;
+  static const int spokenBase = 300; // 300..399 التذكيرات الناطقة
+  static const int spokenMax = 399;
+}
+
+/// أوقات صلوات يوم محدد لجدولة الأذان.
+class ScheduledPrayerDay {
+  const ScheduledPrayerDay(this.date, this.timings);
+  final DateTime date;
+  final Map<String, String> timings;
 }
 
 class NotificationServices {
@@ -104,6 +119,8 @@ class NotificationServices {
         Get.offAllNamed(Routes.home);
       } else if (payload == 'prayer') {
         Get.offAllNamed(Routes.home);
+      } else if (payload == 'spoken') {
+        Get.toNamed(Routes.dhikrCompanion);
       }
     }
   }
@@ -220,8 +237,7 @@ class NotificationServices {
             importance: Importance.high,
             priority: Priority.high,
           );
-      const DarwinNotificationDetails iosDetails =
-          DarwinNotificationDetails();
+      const DarwinNotificationDetails iosDetails = DarwinNotificationDetails();
       const NotificationDetails platformDetails = NotificationDetails(
         android: androidDetails,
         iOS: iosDetails,
@@ -242,108 +258,295 @@ class NotificationServices {
     }
   }
 
-  /// جدولة إشعارات أوقات الصلاة — مُصلَح بـ for loop بدلاً من forEach
-  static Future<void> schedulePrayerNotifications(
-    Map<String, String> timings,
-  ) async {
+  // ───────────── الأذان ─────────────
+
+  static const String _legacyAdhanChannel = 'prayer_times_channel';
+  static const String _adhanChannelBase = 'adhan_channel';
+  static const String _adhanGenKey = 'adhan_channel_gen';
+  static const String _adhanCreatedKey = 'adhan_channel_created_id';
+
+  /// يتأكد أن قناة الأذان سليمة (بصوت الأذان وبأهمية عالية) ويعيد معرّفها.
+  ///
+  /// قنوات أندرويد يملك المستخدم إعداداتها بعد إنشائها: إذا أوقفها ثم أعاد
+  /// تفعيلها قد تبقى صامتة، ولا يستطيع التطبيق تعديلها، وإعادة إنشائها بنفس
+  /// المعرّف تستعيد إعداداتها القديمة. لذلك نُنشئ قناة جديدة بمعرّف جديد.
+  static Future<String> _ensureAdhanChannel() async {
+    final storage = Get.find<AppStorage>();
+    var gen = storage.getInt(_adhanGenKey) ?? 2;
+    var id = '${_adhanChannelBase}_g$gen';
+
+    final android = _notificationsPlugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android == null) return id; // iOS: لا قنوات
+
     try {
-      await _schedulePrayerNotificationsUnsafe(timings);
+      final channels = await android.getNotificationChannels() ?? [];
+      AndroidNotificationChannel? existing;
+      for (final c in channels) {
+        if (c.id == id) existing = c;
+      }
+
+      final unhealthy =
+          existing != null &&
+          (existing.importance.value < Importance.high.value ||
+              !existing.playSound);
+      // قناة أنشأناها سابقاً واختفت = حذفها المستخدم. إعادة إنشائها بنفس المعرّف
+      // يُرجع إعداداتها القديمة (صامتة/محظورة)، فنستعمل معرّفاً جديداً.
+      final deletedByUser =
+          existing == null && storage.getString(_adhanCreatedKey) == id;
+      if (unhealthy || deletedByUser) {
+        await android.deleteNotificationChannel(channelId: id);
+        gen += 1;
+        id = '${_adhanChannelBase}_g$gen';
+        await storage.setInt(_adhanGenKey, gen);
+      }
+      if (existing == null || unhealthy || deletedByUser) {
+        await storage.setString(_adhanCreatedKey, id);
+        await android.createNotificationChannel(
+          AndroidNotificationChannel(
+            id,
+            'الأذان ومواقيت الصلاة',
+            description: 'تنبيه الأذان عند دخول وقت كل صلاة',
+            importance: Importance.max,
+            playSound: true,
+            sound: const RawResourceAndroidNotificationSound('athan'),
+            enableVibration: true,
+          ),
+        );
+      }
+      // القناة القديمة (قبل هذا الإصلاح) لم تعد مستعملة
+      await android.deleteNotificationChannel(channelId: _legacyAdhanChannel);
+    } catch (e) {
+      Get.log('فشل فحص قناة الأذان: $e');
+    }
+    return id;
+  }
+
+  /// يجدول أذان الأيام القادمة، كلٌّ بوقته الفعلي — بلا تكرار يومي بوقت ثابت.
+  static Future<void> scheduleAdhan(List<ScheduledPrayerDay> days) async {
+    try {
+      await _scheduleAdhanUnsafe(days);
     } catch (e) {
       Get.log('فشل جدولة إشعارات مواقيت الصلاة: $e');
     }
   }
 
-  static Future<void> _schedulePrayerNotificationsUnsafe(
-    Map<String, String> timings,
+  static Future<void> _scheduleAdhanUnsafe(
+    List<ScheduledPrayerDay> days,
   ) async {
-    // إلغاء إشعارات الأذان القديمة أولاً
+    final android = _notificationsPlugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    // الإشعارات موقوفة من النظام: لا فائدة من الجدولة الآن، وتُعاد عند الرجوع
+    if (android != null && await android.areNotificationsEnabled() == false) {
+      return;
+    }
+
+    final channelId = await _ensureAdhanChannel();
+
     for (
       int notifId = _NotificationIds.prayerBase;
-      notifId <= _NotificationIds.prayerBase + 4;
+      notifId <= _NotificationIds.prayerMax;
       notifId++
     ) {
       await _notificationsPlugin.cancel(id: notifId);
     }
 
-    const AndroidNotificationDetails androidDetails =
-        AndroidNotificationDetails(
-          'prayer_times_channel',
-          'مواقيت الصلاة',
-          importance: Importance.max,
-          priority: Priority.high,
-          sound: RawResourceAndroidNotificationSound('athan'),
-          playSound: true,
-          // تجميع إشعارات الصلاة معاً كمجموعة واحدة بدل إشعارات منفصلة متراكمة
-          groupKey: 'prayer_notifications',
-        );
-
-    const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
+    final androidDetails = AndroidNotificationDetails(
+      channelId,
+      'الأذان ومواقيت الصلاة',
+      importance: Importance.max,
+      priority: Priority.high,
+      sound: const RawResourceAndroidNotificationSound('athan'),
+      playSound: true,
+      groupKey: 'prayer_notifications',
+    );
+    const iosDetails = DarwinNotificationDetails(
       presentSound: true,
       sound: 'athan.mp3',
     );
-
-    const NotificationDetails platformDetails = NotificationDetails(
+    final platformDetails = NotificationDetails(
       android: androidDetails,
       iOS: iosDetails,
     );
 
-    final now = DateTime.now();
-    final format = DateFormat('HH:mm');
-
-    // الصلوات مع IDs ثابتة
-    final prayers = [
-      {'key': 'Fajr', 'name': 'الفجر', 'id': _NotificationIds.prayerBase},
-      {'key': 'Dhuhr', 'name': 'الظهر', 'id': _NotificationIds.prayerBase + 1},
-      {'key': 'Asr', 'name': 'العصر', 'id': _NotificationIds.prayerBase + 2},
-      {
-        'key': 'Maghrib',
-        'name': 'المغرب',
-        'id': _NotificationIds.prayerBase + 3,
-      },
-      {'key': 'Isha', 'name': 'العشاء', 'id': _NotificationIds.prayerBase + 4},
+    const prayers = [
+      ('Fajr', 'الفجر'),
+      ('Dhuhr', 'الظهر'),
+      ('Asr', 'العصر'),
+      ('Maghrib', 'المغرب'),
+      ('Isha', 'العشاء'),
     ];
 
-    // استخدام for loop بدلاً من forEach لضمان انتظار كل await
-    for (final prayer in prayers) {
-      final timeStr = timings[prayer['key']];
-      if (timeStr == null) continue;
+    final now = DateTime.now();
+    for (var d = 0; d < days.length; d++) {
+      final day = days[d];
+      for (var p = 0; p < prayers.length; p++) {
+        final raw = day.timings[prayers[p].$1];
+        if (raw == null) continue;
+        final at = prayerDateTime(day.date, raw);
+        if (at == null || !at.isAfter(now)) continue;
 
-      final cleanTimeStr = cleanPrayerTimeString(timeStr);
+        await _notificationsPlugin.zonedSchedule(
+          id: _NotificationIds.prayerBase + d * 5 + p,
+          title: '🕌 صلاة ${prayers[p].$2}',
+          body: 'حان الآن موعد الأذان 📢',
+          scheduledDate: tz.TZDateTime.from(at, tz.local),
+          notificationDetails: platformDetails,
+          androidScheduleMode: _scheduleMode,
+          payload: 'prayer',
+        );
+      }
+    }
+  }
 
-      DateTime parsedTime;
-      try {
-        parsedTime = format.parse(cleanTimeStr);
-      } catch (_) {
-        continue;
+  // ───────────── التذكيرات الناطقة ─────────────
+
+  /// قناة أندرويد لكل نوع وصوت: الصوت خاصية القناة لا الإشعار. المعرّف يتضمن
+  /// اسم الصوت فتنفصل القنوات وتُنشأ بصوتها الصحيح عند وصول الملف لاحقاً.
+  static String _spokenChannelId(SpokenType t, String? sound) =>
+      'spoken_popup_${t.key}_${sound ?? 'default'}';
+
+  static Future<void> scheduleSpoken(List<PlannedReminder> planned) async {
+    try {
+      final android = _notificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (android != null && await android.areNotificationsEnabled() == false) {
+        return;
       }
 
-      var scheduledDate = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        parsedTime.hour,
-        parsedTime.minute,
+      for (
+        var id = _NotificationIds.spokenBase;
+        id <= _NotificationIds.spokenMax;
+        id++
+      ) {
+        await _notificationsPlugin.cancel(id: id);
+      }
+
+      for (var i = 0; i < planned.length; i++) {
+        final p = planned[i];
+        final id = _NotificationIds.spokenBase + i;
+        if (id > _NotificationIds.spokenMax) break;
+
+        final sound =
+            (p.variant.sound != null &&
+                kAvailableSpokenSounds.contains(p.variant.sound))
+            ? p.variant.sound
+            : null;
+        final channelId = _spokenChannelId(p.type, sound);
+
+        final details = NotificationDetails(
+          android: AndroidNotificationDetails(
+            channelId,
+            'تذكير: ${p.type.title}',
+            channelDescription: p.type.subtitle,
+            // منبثق أعلى الشاشة الرئيسية للهاتف مع صوت الإشعار الافتراضي
+            importance: Importance.max,
+            priority: Priority.max,
+            category: AndroidNotificationCategory.reminder,
+            visibility: NotificationVisibility.public,
+            playSound: true,
+            sound: sound == null
+                ? null
+                : RawResourceAndroidNotificationSound(sound),
+            styleInformation: BigTextStyleInformation(p.variant.body),
+          ),
+          iOS: DarwinNotificationDetails(
+            presentSound: true,
+            sound: sound == null ? null : '$sound.mp3',
+          ),
+        );
+
+        await _notificationsPlugin.zonedSchedule(
+          id: id,
+          title: p.type.title,
+          body: p.variant.body,
+          scheduledDate: tz.TZDateTime.from(p.time, tz.local),
+          notificationDetails: details,
+          androidScheduleMode: _scheduleMode,
+          payload: 'spoken',
+        );
+      }
+    } catch (e) {
+      Get.log('فشل جدولة التذكيرات الناطقة: $e');
+    }
+  }
+
+  // ───────────── ورد الحفظ اليومي ─────────────
+
+  /// تذكير يومي ثابت الساعة بمراجعة الحفظ (ساعة ثابتة مقصودة، لا تحتاج تقويماً).
+  static Future<void> scheduleDailyHifz(int hour, int minute) async {
+    try {
+      await _notificationsPlugin.cancel(id: _NotificationIds.hifzDaily);
+      const details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          'hifz_daily_channel',
+          'ورد الحفظ اليومي',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
       );
-
-      // إذا مضى الوقت اليوم، جدوله لليوم التالي
-      if (scheduledDate.isBefore(now)) {
-        scheduledDate = scheduledDate.add(const Duration(days: 1));
-      }
-
-      final tzScheduledDate = tz.TZDateTime.from(scheduledDate, tz.local);
-
       await _notificationsPlugin.zonedSchedule(
-        id: prayer['id'] as int,
-        title: '🕌 صلاة ${prayer['name']}',
-        body: 'حان الآن موعد الأذان 📢',
-        scheduledDate: tzScheduledDate,
-        notificationDetails: platformDetails,
-        // دقيق إذا كانت الصلاحية ممنوحة، وإلا وضع تقريبي آمن (انظر _scheduleMode)
+        id: _NotificationIds.hifzDaily,
+        title: '📖 ورد الحفظ',
+        body: 'حان وقت مراجعة حفظك اليوم',
+        scheduledDate: _nextInstanceOfTime(hour, minute),
+        notificationDetails: details,
         androidScheduleMode: _scheduleMode,
-        // تكرار يومي بنفس الوقت
         matchDateTimeComponents: DateTimeComponents.time,
-        payload: 'prayer',
+        payload: 'hifz',
       );
+    } catch (e) {
+      Get.log('فشل جدولة ورد الحفظ: $e');
+    }
+  }
+
+  /// إشعار يومي ثابت الساعة بآية اليوم. نصه عام لأن الإشعار المتكرر لا يتغير
+  /// نصه؛ الآية نفسها تظهر عند فتحه (وتُحسب من التاريخ).
+  static Future<void> scheduleDailyAyah(int hour, int minute) async {
+    try {
+      await _notificationsPlugin.cancel(id: _NotificationIds.dailyAyah);
+      const details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          'daily_ayah_channel',
+          'آية اليوم',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+      );
+      await _notificationsPlugin.zonedSchedule(
+        id: _NotificationIds.dailyAyah,
+        title: '🌿 آية اليوم',
+        body: 'تأمّل آية اليوم مع تفسيرها الميسّر',
+        scheduledDate: _nextInstanceOfTime(hour, minute),
+        notificationDetails: details,
+        androidScheduleMode: _scheduleMode,
+        matchDateTimeComponents: DateTimeComponents.time,
+        payload: 'daily_ayah',
+      );
+    } catch (e) {
+      Get.log('فشل جدولة آية اليوم: $e');
+    }
+  }
+
+  static Future<void> cancelDailyAyah() async {
+    try {
+      await _notificationsPlugin.cancel(id: _NotificationIds.dailyAyah);
+    } catch (e) {
+      Get.log('فشل إلغاء آية اليوم: $e');
+    }
+  }
+
+  static Future<void> cancelDailyHifz() async {
+    try {
+      await _notificationsPlugin.cancel(id: _NotificationIds.hifzDaily);
+    } catch (e) {
+      Get.log('فشل إلغاء ورد الحفظ: $e');
     }
   }
 
@@ -374,6 +577,12 @@ class NotificationServices {
             Get.toNamed(Routes.azkar, arguments: 'morning');
           } else if (payload == 'evening') {
             Get.toNamed(Routes.azkar, arguments: 'evening');
+          } else if (payload == 'hifz') {
+            Get.toNamed(Routes.hifzReview);
+          } else if (payload == 'daily_ayah') {
+            Get.toNamed(Routes.dailyAyah);
+          } else if (payload == 'spoken') {
+            Get.toNamed(Routes.dhikrCompanion);
           } else if (payload == 'reminder' || payload == 'prayer') {
             Get.offAllNamed(Routes.home);
           }

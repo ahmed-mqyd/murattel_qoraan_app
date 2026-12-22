@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 import 'package:murattel_qoraan_app/screens/tasbeeh_screen/controller/tasbeeh_controller.dart';
 
 void main() {
@@ -9,9 +10,9 @@ void main() {
   late TasbeehController controller;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    Get.put<SharedPreferences>(prefs, permanent: true);
+    FlutterSecureStorage.setMockInitialValues({});
+    final prefs = await AppStorage.create(migrateLegacy: false);
+    Get.put<AppStorage>(prefs, permanent: true);
 
     controller = TasbeehController();
     controller.onInit();
@@ -30,28 +31,34 @@ void main() {
       expect(controller.currentZikr.text, equals('أَسْتَغْفِرُ اللَّهَ'));
     });
 
-    test('Increment should increase current count and daily total count', () async {
-      await controller.increment();
-      expect(controller.currentCount.value, equals(1));
-      expect(controller.dailyTotalCount.value, equals(1));
-
-      await controller.increment();
-      expect(controller.currentCount.value, equals(2));
-      expect(controller.dailyTotalCount.value, equals(2));
-    });
-
-    test('Reaching target count (33) resets current count and increments cycle count', () async {
-      for (int i = 0; i < 32; i++) {
+    test(
+      'Increment should increase current count and daily total count',
+      () async {
         await controller.increment();
-      }
-      expect(controller.currentCount.value, equals(32));
-      expect(controller.cycleCount.value, equals(0));
+        expect(controller.currentCount.value, equals(1));
+        expect(controller.dailyTotalCount.value, equals(1));
 
-      // 33rd increment reaches target
-      await controller.increment();
-      expect(controller.currentCount.value, equals(0));
-      expect(controller.cycleCount.value, equals(1));
-    });
+        await controller.increment();
+        expect(controller.currentCount.value, equals(2));
+        expect(controller.dailyTotalCount.value, equals(2));
+      },
+    );
+
+    test(
+      'Reaching target count (33) resets current count and increments cycle count',
+      () async {
+        for (int i = 0; i < 32; i++) {
+          await controller.increment();
+        }
+        expect(controller.currentCount.value, equals(32));
+        expect(controller.cycleCount.value, equals(0));
+
+        // 33rd increment reaches target
+        await controller.increment();
+        expect(controller.currentCount.value, equals(0));
+        expect(controller.cycleCount.value, equals(1));
+      },
+    );
 
     test('Changing target count resets current count', () async {
       await controller.increment();

@@ -1,5 +1,5 @@
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 import 'package:murattel_qoraan_app/screens/settings_screen/controller/settings_controller.dart';
 
 // بيانات الوسام
@@ -9,7 +9,14 @@ class AchievementBadge {
   final String subtitle;
   final String emoji;
   final String category; // 'streak' | 'tilawa' | 'hifz'
-  final bool Function(int streak, int verses, int pages, int hifzSessions, double bestScore) isUnlocked;
+  final bool Function(
+    int streak,
+    int verses,
+    int pages,
+    int hifzSessions,
+    double bestScore,
+  )
+  isUnlocked;
 
   const AchievementBadge({
     required this.key,
@@ -22,7 +29,7 @@ class AchievementBadge {
 }
 
 class SulukController extends GetxController {
-  late final SharedPreferences _prefs;
+  late final AppStorage _prefs;
 
   final streak = 0.obs;
   final totalVerses = 0.obs;
@@ -144,7 +151,7 @@ class SulukController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    _prefs = Get.find<SharedPreferences>();
+    _prefs = Get.find<AppStorage>();
     loadStats();
   }
 
@@ -228,6 +235,10 @@ class SulukController extends GetxController {
   DateTime _getStartOfWeek(DateTime date) {
     int diff = date.weekday - DateTime.saturday;
     if (diff < 0) diff += 7;
-    return DateTime(date.year, date.month, date.day).subtract(Duration(days: diff));
+    return DateTime(
+      date.year,
+      date.month,
+      date.day,
+    ).subtract(Duration(days: diff));
   }
 }

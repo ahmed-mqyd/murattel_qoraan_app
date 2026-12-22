@@ -1,10 +1,11 @@
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
+
 import '../../home_screen/controller/home_controller.dart';
 import '../../suluk_screen/controller/suluk_controller.dart';
 
 class SettingsController extends GetxController {
-  late final SharedPreferences _prefs;
+  late final AppStorage _prefs;
 
   final prayerTimeAlerts = true.obs;
   final dailyReadingAlerts = false.obs;
@@ -21,7 +22,7 @@ class SettingsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    _prefs = Get.find<SharedPreferences>();
+    _prefs = Get.find<AppStorage>();
     _loadSettings();
   }
 

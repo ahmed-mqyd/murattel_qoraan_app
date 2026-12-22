@@ -1,3 +1,25 @@
+import '../../screens/library_screen/controller/library_controller.dart';
+import '../../screens/mutashabihat_screen/controller/mutashabihat_controller.dart';
+import '../../screens/mutashabihat_screen/view/mutashabihat_view.dart';
+import '../../screens/backup_screen/controller/backup_controller.dart';
+import '../../screens/backup_screen/view/backup_view.dart';
+import '../../screens/page_recitation_screen/controller/page_recitation_controller.dart';
+import '../../screens/page_recitation_screen/view/page_recitation_view.dart';
+import '../../screens/daily_ayah_screen/controller/daily_ayah_controller.dart';
+import '../../screens/daily_ayah_screen/view/daily_ayah_view.dart';
+import '../../screens/support_screen/view/support_view.dart';
+import '../../screens/learn_methods_screen/view/learn_methods_view.dart';
+import '../../screens/hifz_practice_screen/controller/hifz_practice_controller.dart';
+import '../../screens/hifz_practice_screen/view/hifz_practice_view.dart';
+import '../../screens/tajweed_screen/view/tajweed_view.dart';
+import '../../screens/dhikr_companion_screen/controller/dhikr_companion_controller.dart';
+import '../../screens/dhikr_companion_screen/view/dhikr_companion_view.dart';
+import '../../screens/spoken_reminders_screen/controller/spoken_reminders_controller.dart';
+import '../../screens/spoken_reminders_screen/view/spoken_reminders_view.dart';
+import '../../screens/hifz_review_screen/controller/hifz_review_controller.dart';
+import '../../screens/hifz_review_screen/view/hifz_review_view.dart';
+import '../../screens/gaza_aid_screen/view/gaza_aid_view.dart';
+
 import 'package:get/get.dart';
 import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
 import 'package:murattel_qoraan_app/screens/main_screen/view/main_view.dart';
@@ -49,6 +71,7 @@ abstract class AppPages {
         Get.put(SulukController());
         Get.put(KhatmahController());
         Get.put(SettingsController());
+        Get.put(LibraryController());
       }),
       transition: Transition.fade,
     ),
@@ -111,6 +134,90 @@ abstract class AppPages {
     GetPage(
       name: Routes.azkarLibrary,
       page: () => const AzkarLibraryView(),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.hifzReview,
+      page: () => const HifzReviewView(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut(() => HifzReviewController());
+      }),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.dhikrCompanion,
+      page: () => const DhikrCompanionView(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut(() => DhikrCompanionController());
+      }),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.spokenReminders,
+      page: () => const SpokenRemindersView(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut(() => SpokenRemindersController());
+      }),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.tajweed,
+      page: () => const TajweedView(),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.hifzPractice,
+      page: () => const HifzPracticeView(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut(() => HifzPracticeController());
+      }),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.learnMethods,
+      page: () => const LearnMethodsView(),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.support,
+      page: () => const SupportView(),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.dailyAyah,
+      page: () => const DailyAyahView(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut(() => DailyAyahController());
+      }),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.pageRecitation,
+      page: () => const PageRecitationView(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut(() => PageRecitationController());
+      }),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.backup,
+      page: () => const BackupView(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut(() => BackupController());
+      }),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.mutashabihat,
+      page: () => const MutashabihatView(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut(() => MutashabihatController());
+      }),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.gazaAid,
+      page: () => const GazaAidView(),
       transition: Transition.rightToLeft,
     ),
   ];

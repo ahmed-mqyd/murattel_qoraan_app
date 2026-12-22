@@ -1,10 +1,11 @@
 import 'dart:io';
+
 import 'package:http/http.dart' as http;
 import 'package:get/get.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:murattel_qoraan_app/core/data/azkar_library_data.dart';
 import 'package:murattel_qoraan_app/core/models/reciter.dart';
@@ -69,12 +70,12 @@ class AudioController extends GetxController {
   }
 
   String _getReciterId() {
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     return Reciters.selected(prefs).audioId;
   }
 
   String _getReciterNameArabic() {
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     return Reciters.selected(prefs).arabicName;
   }
 
@@ -124,8 +125,9 @@ class AudioController extends GetxController {
     required String selectionKey,
     required String albumTitle,
     required List<AyahRef> ayahs,
+    Duration gap = Duration.zero,
   }) async {
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     var reciter = Reciters.selected(prefs);
     // قرّاء السورة الكاملة لا يوفرون ملفات آية-بآية — نستخدم القارئ الافتراضي
     if (reciter.isFullSurah) {
@@ -168,6 +170,11 @@ class AudioController extends GetxController {
       } else {
         sources.add(AudioSource.uri(Uri.parse(url), tag: tag));
       }
+
+      // فاصل صامت بين المقاطع (للترديد خلف القارئ) — لا يُضاف بعد الأخير
+      if (gap > Duration.zero && ref != ayahs.last) {
+        sources.add(SilenceAudioSource(duration: gap, tag: tag));
+      }
     }
 
     try {
@@ -181,6 +188,126 @@ class AudioController extends GetxController {
       isPlaying.value = false;
       playingSelectionKey.value = '';
       Get.log('فشل تشغيل المجموعة الصوتية: $e');
+    }
+  }
+
+  /// تكرار مقطع صوتي واحد (كلمة) [times] مرة بينها فاصل صامت وبسرعة محددة.
+  Future<void> playUrlLoop({
+    required String selectionKey,
+    required String title,
+    required String url,
+    required int times,
+    Duration gap = Duration.zero,
+    double speed = 1.0,
+  }) async {
+    playingSurahId.value = -1;
+    playingSurahName.value = title;
+    activeVerses.clear();
+    playingAyahIndex.value = -1;
+    playingSelectionKey.value = selectionKey;
+
+    final tag = MediaItem(
+      id: 'wbw_${selectionKey}_${url.hashCode}',
+      title: title,
+      album: 'نطق الكلمات',
+    );
+    final sources = <AudioSource>[];
+    for (var i = 0; i < times; i++) {
+      sources.add(AudioSource.uri(Uri.parse(url), tag: tag));
+      if (gap > Duration.zero && i < times - 1) {
+        sources.add(SilenceAudioSource(duration: gap, tag: tag));
+      }
+    }
+    try {
+      isAudioLoading.value = true;
+      _playlist = ConcatenatingAudioSource(children: sources);
+      await audioPlayer.setAudioSource(_playlist!, preload: false);
+      await audioPlayer.setSpeed(speed);
+      await audioPlayer.seek(Duration.zero, index: 0);
+      await audioPlayer.play();
+    } catch (e) {
+      isAudioLoading.value = false;
+      isPlaying.value = false;
+      playingSelectionKey.value = '';
+      Get.log('فشل تشغيل الكلمة: $e');
+    }
+  }
+
+  /// تشغيل مقطع صوتي واحد من أصول التطبيق (كذكر أو دعاء) دون تكرار،
+  /// ويوقف أي تشغيل آخر قبله فلا يتزامن مقطعان.
+  Future<void> playAssetClip({
+    required String selectionKey,
+    required String title,
+    required String assetPath,
+    String album = 'رفيق الذكر',
+  }) async {
+    playingSurahId.value = -1;
+    playingSurahName.value = title;
+    activeVerses.clear();
+    playingAyahIndex.value = -1;
+    playingSelectionKey.value = selectionKey;
+    try {
+      isAudioLoading.value = true;
+      await audioPlayer.stop();
+      await audioPlayer.setAudioSource(
+        AudioSource.asset(
+          assetPath,
+          tag: MediaItem(
+            id: 'clip_${selectionKey}_${assetPath.hashCode}',
+            title: title,
+            album: album,
+          ),
+        ),
+      );
+      await audioPlayer.setSpeed(1.0);
+      await audioPlayer.play();
+    } catch (e) {
+      isAudioLoading.value = false;
+      isPlaying.value = false;
+      playingSelectionKey.value = '';
+      Get.log('فشل تشغيل المقطع: $e');
+      rethrow;
+    }
+  }
+
+  /// تشغيل ملفات محلية متتالية كعنصر واحد (سورة من «مكتبتي») مع دعم الخلفية.
+  Future<void> playLocalFiles({
+    required String selectionKey,
+    required String title,
+    required String album,
+    required List<String> paths,
+    double speed = 1.0,
+  }) async {
+    playingSurahId.value = -1;
+    playingSurahName.value = title;
+    activeVerses.clear();
+    playingAyahIndex.value = -1;
+    playingSelectionKey.value = selectionKey;
+    try {
+      isAudioLoading.value = true;
+      _playlist = ConcatenatingAudioSource(
+        children: [
+          for (var i = 0; i < paths.length; i++)
+            AudioSource.file(
+              paths[i],
+              tag: MediaItem(
+                id: 'lib_${paths[i].hashCode}_$i',
+                title: title,
+                album: album,
+              ),
+            ),
+        ],
+      );
+      await audioPlayer.stop();
+      await audioPlayer.setAudioSource(_playlist!, preload: false);
+      await audioPlayer.setSpeed(speed);
+      await audioPlayer.play();
+    } catch (e) {
+      isAudioLoading.value = false;
+      isPlaying.value = false;
+      playingSelectionKey.value = '';
+      Get.log('فشل تشغيل السورة المحمّلة: $e');
+      rethrow;
     }
   }
 

@@ -1,10 +1,11 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:murattel_qoraan_app/core/images/images_const.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 import 'package:murattel_qoraan_app/screens/settings_screen/controller/settings_controller.dart';
 import 'package:murattel_qoraan_app/core/controllers/audio_controller.dart';
 import 'package:murattel_qoraan_app/core/models/reciter.dart';
@@ -267,14 +268,14 @@ class HomeController extends GetxController {
   }
 
   void loadBookmark() {
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     bookmarkSurahId.value = prefs.getInt('bookmark_surah_id') ?? -1;
     bookmarkSurahName.value = prefs.getString('bookmark_surah_name') ?? '';
     bookmarkAyahIndex.value = prefs.getInt('bookmark_ayah_index') ?? -1;
   }
 
   void loadFavorites() {
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
 
     // 1. Load Quran favorites
     final favAyahs = prefs.getStringList('mushaf_favorites_list') ?? [];
@@ -328,7 +329,7 @@ class HomeController extends GetxController {
   }
 
   void loadDailyGoal() {
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     final todayStr = DateTime.now().toIso8601String().split('T')[0];
 
     // 1. Quran Reading
@@ -396,7 +397,7 @@ class HomeController extends GetxController {
     dailyAyahNumber.value = map['ayahNumber'] as int;
     dailyAyahGlobalNumber.value = map['globalAyahNumber'] as int;
 
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     final savedList = prefs.getStringList('saved_ayahs_keys') ?? [];
     isSaved.value = savedList.contains(
       '${map['surahId']}-${map['ayahNumber']}',
@@ -416,7 +417,7 @@ class HomeController extends GetxController {
 
     isAudioLoading.value = true;
 
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     var reciter = Reciters.selected(prefs);
     // قرّاء السورة الكاملة لا يوفرون ملفات آية-بآية،
     // فنشغّل آية اليوم بصوت القارئ الافتراضي بدلاً منهم
@@ -470,7 +471,7 @@ class HomeController extends GetxController {
   }
 
   Future<void> toggleSaveAyah() async {
-    final prefs = Get.find<SharedPreferences>();
+    final prefs = Get.find<AppStorage>();
     final String key = '${dailyAyahSurahId.value}-${dailyAyahNumber.value}';
     final List<String> savedList =
         prefs.getStringList('saved_ayahs_keys') ?? [];

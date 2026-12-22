@@ -8,6 +8,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
+
 import '../controller/mushaf_reader_controller.dart';
 import 'widgets/ayah_card_sheet.dart';
 
@@ -49,11 +50,13 @@ class MushafReaderView extends GetView<MushafReaderController> {
             },
           ),
         ),
-        title: TextApp(
-          text: controller.surahName,
-          color: primaryColor,
-          fontSize: 20.sp,
-          fontWeight: FontWeight.bold,
+        title: Obx(
+          () => TextApp(
+            text: controller.surahName,
+            color: primaryColor,
+            fontSize: 20.sp,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         actions: [
           Obx(() {
@@ -79,13 +82,18 @@ class MushafReaderView extends GetView<MushafReaderController> {
                     ),
                     SizedBox(width: 6.w),
                     TextApp(
-                      text: '${(controller.downloadProgress.value * 100).toInt()}%',
+                      text:
+                          '${(controller.downloadProgress.value * 100).toInt()}%',
                       color: goldColor,
                       fontSize: 10.sp,
                       fontWeight: FontWeight.bold,
                     ),
                     IconButton(
-                      icon: Icon(Icons.cancel_rounded, color: Colors.red, size: 16.r),
+                      icon: Icon(
+                        Icons.cancel_rounded,
+                        color: Colors.red,
+                        size: 16.r,
+                      ),
                       onPressed: () {
                         HapticFeedback.mediumImpact();
                         controller.isDownloading.value = false;
@@ -114,7 +122,8 @@ class MushafReaderView extends GetView<MushafReaderController> {
                     HapticFeedback.selectionClick();
                     Get.defaultDialog(
                       title: 'حذف التلاوة المحملة',
-                      middleText: 'هل تريد حذف الملفات الصوتية لسورة ${controller.surahName} لتوفير مساحة على الهاتف؟',
+                      middleText:
+                          'هل تريد حذف الملفات الصوتية لسورة ${controller.surahName} لتوفير مساحة على الهاتف؟',
                       textConfirm: 'نعم، احذف',
                       textCancel: 'إلغاء',
                       confirmTextColor: Colors.white,
@@ -179,7 +188,7 @@ class MushafReaderView extends GetView<MushafReaderController> {
       ),
       body: SafeArea(
         child: Obx(() {
-          if (controller.isLoading.value) {
+          if (!controller.hasLoadedOnce.value && controller.isLoading.value) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -196,7 +205,7 @@ class MushafReaderView extends GetView<MushafReaderController> {
             );
           }
 
-          if (controller.hasError.value) {
+          if (!controller.hasLoadedOnce.value && controller.hasError.value) {
             return Center(
               child: Padding(
                 padding: EdgeInsets.all(24.w),
@@ -237,146 +246,189 @@ class MushafReaderView extends GetView<MushafReaderController> {
             );
           }
 
-          return GestureDetector(
-            onHorizontalDragEnd: (details) {
-              if (details.primaryVelocity == null) return;
-              // RTL: سحب يسار (سالب) = سورة تالية، سحب يمين (موجب) = سورة سابقة
-              if (details.primaryVelocity! < -300) {
-                HapticFeedback.mediumImpact();
-                controller.navigateToNextSurah();
-              } else if (details.primaryVelocity! > 300) {
-                HapticFeedback.mediumImpact();
-                controller.navigateToPrevSurah();
-              }
-            },
-            child: Stack(
+          return Stack(
             children: [
-              // Scrollable Continuous Verses View
-              SingleChildScrollView(
-                controller: controller.scrollController,
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.only(
-                  left: AppTheme.spacingMarginMobile.w,
-                  right: AppTheme.spacingMarginMobile.w,
-                  top: 16.h,
-                  bottom: 250.h, // Leave space for the dashboard card
-                ),
-                child: Column(
-                  children: [
-                    // Surah Header Card
-                    _buildSurahHeader(
-                      context,
-                      primaryColor,
-                      goldColor,
-                      cardBackgroundColor,
-                      outlineColor,
-                      textColor,
-                    ),
-                    SizedBox(height: 20.h),
-
-                    // Basmalah Calligraphy
-                    if (controller.surahId != 1 && controller.surahId != 9) ...[
-                      Center(
-                        child: Text(
-                          'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.amiri(
-                            textStyle: TextStyle(
-                              color: primaryColor,
-                              fontSize: (controller.arFontSize.value + 4).sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: 24.h),
-                    ],
-
-                    // Continuous Paragraph
-                    Obx(() {
-                      final List<InlineSpan> spans = [];
-                      for (int i = 0; i < controller.arVerses.length; i++) {
-                        final int index = i;
-                        final bool isSelected =
-                            controller.selectedAyahIndex.value == index;
-                        final bool isPlaying =
-                            controller.playingAyahIndex.value == index;
-
-                        final text = controller.getCleanArText(index);
-
-                        spans.add(
-                          TextSpan(
-                            text: text,
-                            style: TextStyle(
-                              backgroundColor: isPlaying
-                                  ? goldColor.withValues(alpha: 0.24)
-                                  : (isSelected
-                                        ? goldColor.withValues(alpha: 0.12)
-                                        : Colors.transparent),
-                              color: isPlaying
-                                  ? goldColor
-                                  : (isSelected ? primaryColor : textColor),
-                              fontWeight: (isPlaying || isSelected)
-                                  ? FontWeight.bold
-                                  : FontWeight.w600,
-                            ),
-                            recognizer: TapGestureRecognizer()
-                              ..onTap = () {
-                                HapticFeedback.lightImpact();
-                                controller.selectedAyahIndex.value = index;
-                              },
-                          ),
-                        );
-
-                        // Add Ayah marker ﴿index+1﴾
-                        final markerText =
-                            ' ﴿${_toArabicNumbers((index + 1).toString())}﴾ ';
-                        spans.add(
-                          TextSpan(
-                            text: markerText,
-                            style: TextStyle(
-                              color: goldColor,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            recognizer: TapGestureRecognizer()
-                              ..onTap = () {
-                                HapticFeedback.lightImpact();
-                                controller.selectedAyahIndex.value = index;
-                              },
-                          ),
+              // صفحات السور: السحب من اليمين إلى اليسار = السورة التالية،
+              // ومن اليسار إلى اليمين = السورة السابقة
+              NotificationListener<ScrollEndNotification>(
+                onNotification: (n) {
+                  if (n.depth == 0 && n.metrics.axis == Axis.horizontal) {
+                    controller.onPageSettled();
+                  }
+                  return false;
+                },
+                child: PageView.builder(
+                  controller: controller.pageController,
+                  // في واجهة RTL يضع PageView الصفحة التالية على اليسار فيكون
+                  // السحب نحو اليمين هو «التالي»؛ reverse يعكسه حسب المطلوب
+                  reverse: true,
+                  itemCount: 114,
+                  itemBuilder: (context, index) {
+                    return Obx(() {
+                      if (index + 1 != controller.surahId) {
+                        return _buildSurahPlaceholder(
+                          controller.surahNameFor(index + 1),
+                          primaryColor,
+                          goldColor,
                         );
                       }
+                      if (controller.isLoading.value) {
+                        return _buildSurahPlaceholder(
+                          controller.surahName,
+                          primaryColor,
+                          goldColor,
+                        );
+                      }
+                      if (controller.hasError.value) {
+                        return _buildPageError(textColor, goldColor);
+                      }
+                      return SingleChildScrollView(
+                        controller: controller.scrollController,
+                        physics: const BouncingScrollPhysics(),
+                        padding: EdgeInsets.only(
+                          left: AppTheme.spacingMarginMobile.w,
+                          right: AppTheme.spacingMarginMobile.w,
+                          top: 16.h,
+                          bottom: 250.h, // Leave space for the dashboard card
+                        ),
+                        child: Column(
+                          children: [
+                            // Surah Header Card
+                            _buildSurahHeader(
+                              context,
+                              primaryColor,
+                              goldColor,
+                              cardBackgroundColor,
+                              outlineColor,
+                              textColor,
+                            ),
+                            SizedBox(height: 20.h),
 
-                      return Directionality(
-                        textDirection: TextDirection.rtl,
-                        child: Container(
-                          width: double.infinity,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 12.w,
-                            vertical: 16.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: cardBackgroundColor.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(16.r),
-                            border: Border.all(color: outlineColor, width: 1.w),
-                          ),
-                          child: RichText(
-                            textAlign: TextAlign.justify,
-                            text: TextSpan(
-                              children: spans,
-                              style: GoogleFonts.amiri(
-                                textStyle: TextStyle(
-                                  color: textColor,
-                                  fontSize: controller.arFontSize.value.sp,
-                                  height: 2.0,
+                            // Basmalah Calligraphy
+                            if (controller.surahId != 1 &&
+                                controller.surahId != 9) ...[
+                              Center(
+                                child: Text(
+                                  'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.amiri(
+                                    textStyle: TextStyle(
+                                      color: primaryColor,
+                                      fontSize:
+                                          (controller.arFontSize.value + 4).sp,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
+                              SizedBox(height: 24.h),
+                            ],
+
+                            // Continuous Paragraph
+                            Obx(() {
+                              final List<InlineSpan> spans = [];
+                              for (
+                                int i = 0;
+                                i < controller.arVerses.length;
+                                i++
+                              ) {
+                                final int index = i;
+                                final bool isSelected =
+                                    controller.selectedAyahIndex.value == index;
+                                final bool isPlaying =
+                                    controller.playingAyahIndex.value == index;
+
+                                final text = controller.getCleanArText(index);
+
+                                spans.add(
+                                  TextSpan(
+                                    text: text,
+                                    style: TextStyle(
+                                      backgroundColor: isPlaying
+                                          ? goldColor.withValues(alpha: 0.24)
+                                          : (isSelected
+                                                ? goldColor.withValues(
+                                                    alpha: 0.12,
+                                                  )
+                                                : Colors.transparent),
+                                      color: isPlaying
+                                          ? goldColor
+                                          : (isSelected
+                                                ? primaryColor
+                                                : textColor),
+                                      fontWeight: (isPlaying || isSelected)
+                                          ? FontWeight.bold
+                                          : FontWeight.w600,
+                                    ),
+                                    recognizer: TapGestureRecognizer()
+                                      ..onTap = () {
+                                        HapticFeedback.lightImpact();
+                                        controller.selectedAyahIndex.value =
+                                            index;
+                                      },
+                                  ),
+                                );
+
+                                // Add Ayah marker ﴿index+1﴾
+                                final markerText =
+                                    ' ﴿${_toArabicNumbers((index + 1).toString())}﴾ ';
+                                spans.add(
+                                  TextSpan(
+                                    text: markerText,
+                                    style: TextStyle(
+                                      color: goldColor,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    recognizer: TapGestureRecognizer()
+                                      ..onTap = () {
+                                        HapticFeedback.lightImpact();
+                                        controller.selectedAyahIndex.value =
+                                            index;
+                                      },
+                                  ),
+                                );
+                              }
+
+                              return Directionality(
+                                textDirection: TextDirection.rtl,
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 12.w,
+                                    vertical: 16.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: cardBackgroundColor.withValues(
+                                      alpha: 0.4,
+                                    ),
+                                    borderRadius: BorderRadius.circular(16.r),
+                                    border: Border.all(
+                                      color: outlineColor,
+                                      width: 1.w,
+                                    ),
+                                  ),
+                                  child: RichText(
+                                    textAlign: TextAlign.justify,
+                                    text: TextSpan(
+                                      children: spans,
+                                      style: GoogleFonts.amiri(
+                                        textStyle: TextStyle(
+                                          color: textColor,
+                                          fontSize:
+                                              controller.arFontSize.value.sp,
+                                          height: 2.0,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+                          ],
                         ),
                       );
-                    }),
-                  ],
+                    });
+                  },
                 ),
               ),
 
@@ -392,8 +444,7 @@ class MushafReaderView extends GetView<MushafReaderController> {
                     return const SizedBox.shrink();
                   }
 
-                  final isBookmarked =
-                      controller.isAyahFavorite(selectedIdx);
+                  final isBookmarked = controller.isAyahFavorite(selectedIdx);
                   final isPlayingThis =
                       controller.playingAyahIndex.value == selectedIdx;
                   final String enTranslationText =
@@ -459,7 +510,11 @@ class MushafReaderView extends GetView<MushafReaderController> {
                                 // زر مشاركة البطاقة
                                 IconButton(
                                   visualDensity: VisualDensity.compact,
-                                  icon: Icon(Icons.image_rounded, color: primaryColor.withValues(alpha: 0.7), size: 22.r),
+                                  icon: Icon(
+                                    Icons.image_rounded,
+                                    color: primaryColor.withValues(alpha: 0.7),
+                                    size: 22.r,
+                                  ),
                                   onPressed: () {
                                     HapticFeedback.selectionClick();
                                     Get.bottomSheet(
@@ -519,9 +574,13 @@ class MushafReaderView extends GetView<MushafReaderController> {
                                   child: Center(
                                     child: TextApp(
                                       text: 'الترجمة (EN)',
-                                      color: !controller.showTafseer.value ? goldColor : textColor.withValues(alpha: 0.6),
+                                      color: !controller.showTafseer.value
+                                          ? goldColor
+                                          : textColor.withValues(alpha: 0.6),
                                       fontSize: 12.sp,
-                                      fontWeight: !controller.showTafseer.value ? FontWeight.bold : FontWeight.normal,
+                                      fontWeight: !controller.showTafseer.value
+                                          ? FontWeight.bold
+                                          : FontWeight.normal,
                                     ),
                                   ),
                                 ),
@@ -552,9 +611,13 @@ class MushafReaderView extends GetView<MushafReaderController> {
                                   child: Center(
                                     child: TextApp(
                                       text: 'التفسير (الميسر)',
-                                      color: controller.showTafseer.value ? goldColor : textColor.withValues(alpha: 0.6),
+                                      color: controller.showTafseer.value
+                                          ? goldColor
+                                          : textColor.withValues(alpha: 0.6),
                                       fontSize: 12.sp,
-                                      fontWeight: controller.showTafseer.value ? FontWeight.bold : FontWeight.normal,
+                                      fontWeight: controller.showTafseer.value
+                                          ? FontWeight.bold
+                                          : FontWeight.normal,
                                     ),
                                   ),
                                 ),
@@ -571,7 +634,11 @@ class MushafReaderView extends GetView<MushafReaderController> {
                           child: SingleChildScrollView(
                             physics: const BouncingScrollPhysics(),
                             child: controller.showTafseer.value
-                                ? _buildTafseerContent(selectedIdx, textColor, goldColor)
+                                ? _buildTafseerContent(
+                                    selectedIdx,
+                                    textColor,
+                                    goldColor,
+                                  )
                                 : Directionality(
                                     textDirection: TextDirection.ltr,
                                     child: Text(
@@ -579,8 +646,11 @@ class MushafReaderView extends GetView<MushafReaderController> {
                                       textAlign: TextAlign.left,
                                       style: GoogleFonts.inter(
                                         textStyle: TextStyle(
-                                          color: textColor.withValues(alpha: 0.85),
-                                          fontSize: controller.enFontSize.value.sp,
+                                          color: textColor.withValues(
+                                            alpha: 0.85,
+                                          ),
+                                          fontSize:
+                                              controller.enFontSize.value.sp,
                                           height: 1.45,
                                         ),
                                       ),
@@ -686,7 +756,6 @@ class MushafReaderView extends GetView<MushafReaderController> {
                 }),
               ),
             ],
-            ),
           );
         }),
       ),
@@ -815,6 +884,53 @@ class MushafReaderView extends GetView<MushafReaderController> {
     return result;
   }
 
+  /// صفحة السورة أثناء السحب أو التحميل: اسمها مع مؤشر تحميل.
+  Widget _buildSurahPlaceholder(
+    String name,
+    Color primaryColor,
+    Color goldColor,
+  ) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextApp(
+            text: name,
+            color: primaryColor,
+            fontSize: 26.sp,
+            fontWeight: FontWeight.bold,
+          ),
+          SizedBox(height: 16.h),
+          SpinKitThreeBounce(color: goldColor, size: 28.w),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPageError(Color textColor, Color goldColor) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextApp(
+            text: 'تعذّر تحميل السورة',
+            color: textColor.withValues(alpha: 0.8),
+          ),
+          SizedBox(height: 16.h),
+          ElevatedButton.icon(
+            onPressed: controller.retryFetch,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: goldColor,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.refresh),
+            label: TextApp(text: 'إعادة المحاولة'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSurahHeader(
     BuildContext context,
     Color primaryColor,
@@ -856,7 +972,8 @@ class MushafReaderView extends GetView<MushafReaderController> {
     }.contains(controller.surahId);
 
     final String typeText = isMedinan ? 'مدنية' : 'مكية';
-    final String versesText = '${_toArabicNumbers(totalVerses.toString())} آيات';
+    final String versesText =
+        '${_toArabicNumbers(totalVerses.toString())} آيات';
 
     return Container(
       width: double.infinity,
@@ -945,7 +1062,11 @@ class MushafReaderView extends GetView<MushafReaderController> {
     );
   }
 
-  Widget _buildTafseerContent(int selectedIdx, Color textColor, Color goldColor) {
+  Widget _buildTafseerContent(
+    int selectedIdx,
+    Color textColor,
+    Color goldColor,
+  ) {
     if (controller.isTafseerLoading.value) {
       return Center(
         child: Padding(
@@ -974,7 +1095,11 @@ class MushafReaderView extends GetView<MushafReaderController> {
                   controller.fetchTafseerData();
                 },
                 icon: Icon(Icons.refresh, color: goldColor, size: 16.r),
-                label: TextApp(text: 'إعادة المحاولة', color: goldColor, fontSize: 12.sp),
+                label: TextApp(
+                  text: 'إعادة المحاولة',
+                  color: goldColor,
+                  fontSize: 12.sp,
+                ),
               ),
             ],
           ),
@@ -984,9 +1109,9 @@ class MushafReaderView extends GetView<MushafReaderController> {
 
     final String tafseerText =
         controller.tafseerVerses.isNotEmpty &&
-                selectedIdx < controller.tafseerVerses.length
-            ? controller.tafseerVerses[selectedIdx]
-            : 'لا يوجد تفسير متوفر لهذه الآية.';
+            selectedIdx < controller.tafseerVerses.length
+        ? controller.tafseerVerses[selectedIdx]
+        : 'لا يوجد تفسير متوفر لهذه الآية.';
 
     return Directionality(
       textDirection: TextDirection.rtl,

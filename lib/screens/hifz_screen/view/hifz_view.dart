@@ -1,3 +1,5 @@
+import 'package:murattel_qoraan_app/screens/hifz_review_screen/view/word_practice_sheet.dart';
+import 'package:murattel_qoraan_app/core/services/recitation_evaluator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
@@ -5,6 +7,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
+
 import '../controller/hifz_controller.dart';
 
 class HifzView extends GetView<HifzController> {
@@ -50,7 +53,7 @@ class HifzView extends GetView<HifzController> {
                 TextApp(
                   text: controller.hasResult.value
                       ? 'تقرير نتائج التسميع المطور'
-                      : 'التسميع الذكي',
+                      : 'التسميع الصوتي',
                   color: primaryColor,
                   fontSize: 20.sp,
                   fontWeight: FontWeight.bold,
@@ -487,37 +490,93 @@ class HifzView extends GetView<HifzController> {
 
                   if (word.isCorrect) {
                     return TextSpan(text: displayText);
-                  } else {
-                    return WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
+                  }
+                  // خطأ في النطق (أحمر) أو كلمة فاتتك (برتقالي)
+                  final bool missed = word.status == WordStatus.missed;
+                  final Color tone = missed
+                      ? const Color(0xFFE08A00)
+                      : errorColor;
+                  return WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: GestureDetector(
+                      onTap: word.ayah == null
+                          ? null
+                          : () => WordPracticeSheet.show(
+                              controller.evaluatedSurahId.value,
+                              word.ayah!,
+                              focusWord: wordText,
+                              positionHint: word.wordInAyah,
+                            ),
                       child: Container(
                         padding: EdgeInsets.symmetric(horizontal: 4.w),
                         margin: EdgeInsets.symmetric(horizontal: 4.w),
                         decoration: BoxDecoration(
-                          color: errorColor.withValues(alpha: 0.1),
+                          color: tone.withValues(alpha: 0.1),
                           border: Border(
-                            bottom: BorderSide(color: errorColor, width: 2.w),
+                            bottom: BorderSide(color: tone, width: 2.w),
                           ),
                         ),
-                        child: Text(
-                          wordText.trim(),
-                          style: GoogleFonts.amiri(
-                            textStyle: TextStyle(
-                              color: errorColor,
-                              fontSize: 22.sp,
-                              fontWeight: FontWeight.bold,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              wordText.trim(),
+                              style: GoogleFonts.amiri(
+                                textStyle: TextStyle(
+                                  color: tone,
+                                  fontSize: 22.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
-                          ),
+                            if (!missed && word.heard != null)
+                              Text(
+                                'سُمع: ${word.heard}',
+                                style: TextStyle(
+                                  color: tone.withValues(alpha: 0.8),
+                                  fontSize: 10.sp,
+                                  height: 1.2,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    );
-                  }
+                    ),
+                  );
                 }).toList(),
               ),
             ),
           ),
+          SizedBox(height: 12.h),
+          Wrap(
+            spacing: 14.w,
+            runSpacing: 6.h,
+            children: [
+              _legendDot(errorColor, 'نطق مختلف عن المقطع'),
+              _legendDot(const Color(0xFFE08A00), 'كلمة فاتتك'),
+              Text(
+                'اضغط على كلمة مظللة لتسمع نطقها',
+                style: TextStyle(fontSize: 11.sp),
+              ),
+            ],
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _legendDot(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10.r,
+          height: 10.r,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        SizedBox(width: 6.w),
+        Text(label, style: TextStyle(fontSize: 11.sp)),
+      ],
     );
   }
 

@@ -10,7 +10,9 @@ import 'package:murattel_qoraan_app/core/images/images_const.dart';
 import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
 import 'package:murattel_qoraan_app/screens/main_screen/controller/main_controller.dart';
 import 'package:murattel_qoraan_app/screens/settings_screen/controller/settings_controller.dart';
+
 import '../controller/home_controller.dart';
+
 import 'package:murattel_qoraan_app/screens/azkar_screen/controller/azkar_controller.dart';
 
 class HomeScreen extends GetView<HomeController> {
@@ -65,6 +67,15 @@ class HomeScreen extends GetView<HomeController> {
               _buildGreeting(primaryColor, textColor),
               SizedBox(height: 16.h),
 
+              // 2.2. اختصارات بنقرة واحدة
+              _buildShortcuts(
+                cardBackgroundColor,
+                outlineColor,
+                goldColor,
+                textColor,
+              ),
+              SizedBox(height: 16.h),
+
               // 2.5. Family Moons Section (Al-Maqeed) - Moved to top
               _buildFamilyMoonsSection(
                 primaryColor,
@@ -76,26 +87,32 @@ class HomeScreen extends GetView<HomeController> {
 
               // 3. Bento Grid: Daily Goal & Continue Reading
               _buildBentoGrid(
-                context,
-                isDark,
-                cardBackgroundColor,
-                outlineColor,
-                primaryColor,
-                goldColor,
-                textColor,
-              ).animate().fadeIn(duration: 500.ms, delay: 100.ms).slideY(begin: 0.05, end: 0),
+                    context,
+                    isDark,
+                    cardBackgroundColor,
+                    outlineColor,
+                    primaryColor,
+                    goldColor,
+                    textColor,
+                  )
+                  .animate()
+                  .fadeIn(duration: 500.ms, delay: 100.ms)
+                  .slideY(begin: 0.05, end: 0),
               SizedBox(height: 24.h),
 
               // 4. Quick Actions
               _buildQuickActionsHeader(primaryColor, goldColor),
               SizedBox(height: 12.h),
               _buildQuickActionsGrid(
-                cardBackgroundColor,
-                outlineColor,
-                primaryColor,
-                goldColor,
-                textColor,
-              ).animate().fadeIn(duration: 500.ms, delay: 200.ms).slideY(begin: 0.05, end: 0),
+                    cardBackgroundColor,
+                    outlineColor,
+                    primaryColor,
+                    goldColor,
+                    textColor,
+                  )
+                  .animate()
+                  .fadeIn(duration: 500.ms, delay: 200.ms)
+                  .slideY(begin: 0.05, end: 0),
               SizedBox(height: 24.h),
 
               // 4.5. Favorites Section
@@ -106,18 +123,25 @@ class HomeScreen extends GetView<HomeController> {
                 goldColor,
                 textColor,
               ),
-              Obx(() => controller.favoriteAyahsList.isNotEmpty || controller.favoriteAzkarList.isNotEmpty
-                  ? SizedBox(height: 24.h)
-                  : const SizedBox.shrink()),
+              Obx(
+                () =>
+                    controller.favoriteAyahsList.isNotEmpty ||
+                        controller.favoriteAzkarList.isNotEmpty
+                    ? SizedBox(height: 24.h)
+                    : const SizedBox.shrink(),
+              ),
 
               // 5. Daily Ayah Card
               _buildDailyAyahCard(
-                cardBackgroundColor,
-                outlineColor,
-                primaryColor,
-                goldColor,
-                textColor,
-              ).animate().fadeIn(duration: 500.ms, delay: 300.ms).slideY(begin: 0.05, end: 0),
+                    cardBackgroundColor,
+                    outlineColor,
+                    primaryColor,
+                    goldColor,
+                    textColor,
+                  )
+                  .animate()
+                  .fadeIn(duration: 500.ms, delay: 300.ms)
+                  .slideY(begin: 0.05, end: 0),
               SizedBox(height: 32.h),
             ],
           ),
@@ -128,6 +152,61 @@ class HomeScreen extends GetView<HomeController> {
 
   // --- Widget Builders ---
 
+  Widget _buildShortcuts(
+    Color cardBg,
+    Color outlineColor,
+    Color goldColor,
+    Color textColor,
+  ) {
+    final shortcuts = <(IconData, String, String)>[
+      (Icons.schedule, 'المواقيت', Routes.prayerTimes),
+      (Icons.explore_outlined, 'القبلة', Routes.qibla),
+      (Icons.spa_outlined, 'رفيق الذكر', Routes.dhikrCompanion),
+      (Icons.fingerprint, 'المسبحة', Routes.tasbeeh),
+    ];
+    return Row(
+      children: [
+        for (final (icon, label, route) in shortcuts)
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4.w),
+              child: Material(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(14.r),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14.r),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    Get.toNamed(route);
+                  },
+                  child: Container(
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14.r),
+                      border: Border.all(color: outlineColor),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(icon, color: goldColor, size: 24.r),
+                        SizedBox(height: 6.h),
+                        TextApp(
+                          text: label,
+                          color: textColor,
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w600,
+                          maxLines: 1,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _buildTopBar(
     bool isDark,
     Color primaryColor,
@@ -137,71 +216,44 @@ class HomeScreen extends GetView<HomeController> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Row(
-          children: [
-            // Drawer menu button placeholder (empty for now)
-            IconButton(
-              icon: Icon(Icons.menu, color: primaryColor, size: 24.r),
-              onPressed: () {
-                // Keep blank/drawer functionality placeholder
-              },
-            ),
-            SizedBox(width: 8.w),
-            // Logo and App Title
-            Container(
-              width: 36.w,
-              height: 36.w,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8.r),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 4.r,
+        Flexible(
+          child: Row(
+            children: [
+              // Logo and App Title
+              Container(
+                width: 36.w,
+                height: 36.w,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8.r),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 4.r,
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8.r),
+                  child: Padding(
+                    padding: EdgeInsets.all(2.w),
+                    child: Image.asset(appLogo, fit: BoxFit.contain),
                   ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8.r),
-                child: Padding(
-                  padding: EdgeInsets.all(2.w),
-                  child: Image.asset(appLogo, fit: BoxFit.contain),
                 ),
               ),
-            ),
-            SizedBox(width: 10.w),
-            TextApp(
-              text: "مرتل القرأن",
-              color: primaryColor,
-              fontSize: 20.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ],
-        ),
-        Row(
-          children: [
-            IconButton(
-              icon: Icon(Icons.search, color: primaryColor, size: 24.r),
-              onPressed: () {
-                HapticFeedback.selectionClick();
-              },
-            ),
-            SizedBox(width: 4.w),
-            // Profile image placeholder
-            Container(
-              width: 32.w,
-              height: 32.w,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: primaryColor.withValues(alpha: 0.2),
-                  width: 1.w,
+              SizedBox(width: 10.w),
+              Flexible(
+                child: TextApp(
+                  text: "مرتل القرأن",
+                  color: primaryColor,
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.bold,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                color: primaryColor.withValues(alpha: 0.1),
               ),
-              child: Icon(Icons.person, color: primaryColor, size: 20.r),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -236,29 +288,38 @@ class HomeScreen extends GetView<HomeController> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            TextApp(
-              text: 'الورد اليومي',
-              color: primaryColor,
-              fontSize: 18.sp,
-              fontWeight: FontWeight.bold,
-            ),
-            Obx(() {
-              int completed = 0;
-              final int dailyGoal = Get.isRegistered<SettingsController>()
-                  ? Get.find<SettingsController>().dailyGoal.value
-                  : 20;
-              if (controller.todayReadCount.value >= dailyGoal) completed++;
-              if (controller.isMorningAzkarDone.value) completed++;
-              if (controller.isEveningAzkarDone.value) completed++;
-              if (controller.dailyTasbeehCount.value >= 100) completed++;
-              if (controller.isWasiyaDone.value) completed++;
-              return TextApp(
-                text: 'أنجزت $completed من ٥ أوراد',
-                color: goldColor,
-                fontSize: 12.5.sp,
+            Flexible(
+              child: TextApp(
+                text: 'الورد اليومي',
+                color: primaryColor,
+                fontSize: 18.sp,
                 fontWeight: FontWeight.bold,
-              );
-            }),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            SizedBox(width: 8.w),
+            Flexible(
+              child: Obx(() {
+                int completed = 0;
+                final int dailyGoal = Get.isRegistered<SettingsController>()
+                    ? Get.find<SettingsController>().dailyGoal.value
+                    : 20;
+                if (controller.todayReadCount.value >= dailyGoal) completed++;
+                if (controller.isMorningAzkarDone.value) completed++;
+                if (controller.isEveningAzkarDone.value) completed++;
+                if (controller.dailyTasbeehCount.value >= 100) completed++;
+                if (controller.isWasiyaDone.value) completed++;
+                return TextApp(
+                  text: 'أنجزت $completed من ٥ أوراد',
+                  color: goldColor,
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.bold,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                );
+              }),
+            ),
           ],
         ),
         SizedBox(height: 12.h),
@@ -1063,14 +1124,14 @@ class HomeScreen extends GetView<HomeController> {
     // لتخفيف ازدحام الشاشة الرئيسية — ما زالتا متاحتين من هناك بنقرة واحدة
     final actions = [
       {
-        'title': 'تسميع ذكي',
+        'title': 'تسميع صوتي',
         'desc': 'تحقق من حفظك بالصوت',
         'icon': Icons.mic_none,
         'color': primaryColor,
       },
       {
         'title': 'آية اليوم',
-        'desc': 'تأملات يومية مختارة',
+        'desc': 'آية مع تفسيرها الميسّر',
         'icon': Icons.today,
         'color': Colors.blueGrey,
       },
@@ -1090,7 +1151,7 @@ class HomeScreen extends GetView<HomeController> {
         crossAxisCount: 2,
         crossAxisSpacing: 12.w,
         mainAxisSpacing: 12.h,
-        childAspectRatio: 1.25,
+        childAspectRatio: 1.15,
       ),
       itemBuilder: (context, index) {
         final action = actions[index];
@@ -1102,12 +1163,14 @@ class HomeScreen extends GetView<HomeController> {
             onTap: () {
               HapticFeedback.selectionClick();
               final String title = action['title'] as String;
-              if (title == 'تسميع ذكي') {
+              if (title == 'تسميع صوتي') {
                 Get.find<MainController>().changePage(
                   0,
                 ); // Switch to Hifz view (index 0)
               } else if (title == "حصن المسلم") {
                 Get.toNamed(Routes.azkarLibrary);
+              } else if (title == 'آية اليوم') {
+                Get.toNamed(Routes.dailyAyah);
               } else {
                 Get.snackbar(
                   action['title'] as String,
@@ -1410,7 +1473,7 @@ class HomeScreen extends GetView<HomeController> {
             ],
           ),
           SizedBox(height: 12.h),
-          
+
           if (hasAyahs) ...[
             TextApp(
               text: 'الآيات والسور المفضلة',
@@ -1445,7 +1508,10 @@ class HomeScreen extends GetView<HomeController> {
                     },
                     child: Container(
                       margin: EdgeInsets.only(left: 10.w),
-                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16.w,
+                        vertical: 12.h,
+                      ),
                       decoration: BoxDecoration(
                         color: cardBg,
                         borderRadius: BorderRadius.circular(12.r),
@@ -1454,7 +1520,11 @@ class HomeScreen extends GetView<HomeController> {
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.menu_book_rounded, color: primaryColor, size: 18.r),
+                          Icon(
+                            Icons.menu_book_rounded,
+                            color: primaryColor,
+                            size: 18.r,
+                          ),
                           SizedBox(width: 10.w),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1468,7 +1538,8 @@ class HomeScreen extends GetView<HomeController> {
                               ),
                               SizedBox(height: 2.h),
                               TextApp(
-                                text: 'الآية ${_toLanguageNumber(ayahIndex + 1)}',
+                                text:
+                                    'الآية ${_toLanguageNumber(ayahIndex + 1)}',
                                 color: goldColor,
                                 fontSize: 11.sp,
                               ),
@@ -1483,7 +1554,7 @@ class HomeScreen extends GetView<HomeController> {
             ),
             SizedBox(height: 16.h),
           ],
-          
+
           if (hasAzkar) ...[
             TextApp(
               text: 'الأذكار المفضلة',
@@ -1504,13 +1575,15 @@ class HomeScreen extends GetView<HomeController> {
                   final String category = item['category'] as String;
                   final String categoryName = item['categoryName'] as String;
 
-                  final String displayText = text.length > 30 ? '${text.substring(0, 30)}...' : text;
+                  final String displayText = text.length > 30
+                      ? '${text.substring(0, 30)}...'
+                      : text;
 
                   return GestureDetector(
                     onTap: () {
                       HapticFeedback.lightImpact();
                       Get.toNamed('/azkar', arguments: category);
-                      
+
                       if (Get.isRegistered<AzkarController>()) {
                         Get.find<AzkarController>().setCategory(category);
                       }
@@ -1518,7 +1591,10 @@ class HomeScreen extends GetView<HomeController> {
                     child: Container(
                       width: 200.w,
                       margin: EdgeInsets.only(left: 10.w),
-                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16.w,
+                        vertical: 12.h,
+                      ),
                       decoration: BoxDecoration(
                         color: cardBg,
                         borderRadius: BorderRadius.circular(12.r),
@@ -1527,7 +1603,11 @@ class HomeScreen extends GetView<HomeController> {
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.star_rounded, color: goldColor, size: 18.r),
+                          Icon(
+                            Icons.star_rounded,
+                            color: goldColor,
+                            size: 18.r,
+                          ),
                           SizedBox(width: 10.w),
                           Expanded(
                             child: Column(

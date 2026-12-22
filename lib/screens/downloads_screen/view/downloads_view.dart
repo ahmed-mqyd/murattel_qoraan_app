@@ -8,6 +8,7 @@ import 'package:murattel_qoraan_app/core/models/surah_meta.dart';
 import 'package:murattel_qoraan_app/core/services/audio_download_service.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
+
 import '../controller/downloads_controller.dart';
 
 class DownloadsView extends GetView<DownloadsController> {

@@ -395,7 +395,7 @@ class AppTheme {
         onError: AppColors.onErrorDark,
         errorContainer: AppColors.errorContainerDark,
         onErrorContainer: AppColors.onErrorContainerDark,
-         surface: AppColors.surfaceDark,
+        surface: AppColors.surfaceDark,
         onSurface: AppColors.onSurfaceDark,
         surfaceContainerHighest: AppColors.surfaceVariantDark,
         onSurfaceVariant: AppColors.onSurfaceVariantDark,

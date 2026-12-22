@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
+
 import '../../home_screen/controller/home_controller.dart';
 
 class TasbeehZikr {
@@ -14,10 +15,19 @@ class TasbeehController extends GetxController {
     TasbeehZikr(text: 'أَسْتَغْفِرُ اللَّهَ', translation: 'Astaghfirullah'),
     TasbeehZikr(text: 'سُبْحَانَ اللَّهِ', translation: 'Subhan Allah'),
     TasbeehZikr(text: 'الْحَمْدُ لِلَّهِ', translation: 'Alhamdulillah'),
-    TasbeehZikr(text: 'لَا إِلَٰهَ إِلَّا اللَّهُ', translation: 'La ilaha illa Allah'),
+    TasbeehZikr(
+      text: 'لَا إِلَٰهَ إِلَّا اللَّهُ',
+      translation: 'La ilaha illa Allah',
+    ),
     TasbeehZikr(text: 'اللَّهُ أَكْبَرُ', translation: 'Allahu Akbar'),
-    TasbeehZikr(text: 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', translation: 'La hawla wa la quwwata illa billah'),
-    TasbeehZikr(text: 'اللَّهُمَّ صَلِّ وَسَلِّيمْ عَلَى نَبِيِّنَا مُحَمَّدٍ', translation: 'Allahumma salli wa sallim ala nabiyyina Muhammad'),
+    TasbeehZikr(
+      text: 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',
+      translation: 'La hawla wa la quwwata illa billah',
+    ),
+    TasbeehZikr(
+      text: 'اللَّهُمَّ صَلِّ وَسَلِّيمْ عَلَى نَبِيِّنَا مُحَمَّدٍ',
+      translation: 'Allahumma salli wa sallim ala nabiyyina Muhammad',
+    ),
     TasbeehZikr(text: 'عَدَّادٌ حُرٌّ', translation: 'Custom Counter'),
   ];
 
@@ -28,12 +38,12 @@ class TasbeehController extends GetxController {
   final targetOptions = [33, 100, 1000, 0]; // 0 means Free/Unlimited
 
   final dailyTotalCount = 0.obs;
-  late final SharedPreferences _prefs;
+  late final AppStorage _prefs;
 
   @override
   void onInit() async {
     super.onInit();
-    _prefs = Get.find<SharedPreferences>();
+    _prefs = Get.find<AppStorage>();
     _loadDailyCount();
   }
 
@@ -44,10 +54,11 @@ class TasbeehController extends GetxController {
 
   Future<void> increment() async {
     currentCount.value++;
-    
+
     // Save to daily total
     final todayStr = DateTime.now().toIso8601String().split('T')[0];
-    dailyTotalCount.value = (_prefs.getInt('daily_tasbeeh_count_$todayStr') ?? 0) + 1;
+    dailyTotalCount.value =
+        (_prefs.getInt('daily_tasbeeh_count_$todayStr') ?? 0) + 1;
     await _prefs.setInt('daily_tasbeeh_count_$todayStr', dailyTotalCount.value);
 
     // Refresh HomeController if registered

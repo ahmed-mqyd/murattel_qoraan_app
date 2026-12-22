@@ -13,8 +13,8 @@ class CustomShimmerWidget extends StatelessWidget {
     required this.height,
     double borderRadius = 12,
   }) : shapeBorder = const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-        );
+         borderRadius: BorderRadius.all(Radius.circular(12)),
+       );
 
   const CustomShimmerWidget.circular({
     super.key,
@@ -34,10 +34,7 @@ class CustomShimmerWidget extends StatelessWidget {
       child: Container(
         width: width,
         height: height,
-        decoration: ShapeDecoration(
-          color: baseColor,
-          shape: shapeBorder,
-        ),
+        decoration: ShapeDecoration(color: baseColor, shape: shapeBorder),
       ),
     );
   }
@@ -53,18 +50,12 @@ class PrayerTimesShimmerLoading extends StatelessWidget {
       child: Column(
         children: [
           // Next Prayer Card Shimmer
-          CustomShimmerWidget.rectangular(
-            height: 160.h,
-            borderRadius: 20.r,
-          ),
+          CustomShimmerWidget.rectangular(height: 160.h, borderRadius: 20.r),
           SizedBox(height: 32.h),
 
           // 6 Prayer Items Shimmers
           for (int i = 0; i < 6; i++) ...[
-            CustomShimmerWidget.rectangular(
-              height: 56.h,
-              borderRadius: 12.r,
-            ),
+            CustomShimmerWidget.rectangular(height: 56.h, borderRadius: 12.r),
             SizedBox(height: 12.h),
           ],
         ],

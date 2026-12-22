@@ -7,6 +7,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:murattel_qoraan_app/core/widgets/shimmer_loading_widget.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
+import 'package:murattel_qoraan_app/core/services/prayer_times_service.dart';
+
 import '../controller/prayer_times_controller.dart';
 
 class PrayerTimesView extends GetView<PrayerTimesController> {
@@ -48,6 +50,21 @@ class PrayerTimesView extends GetView<PrayerTimesController> {
           onPressed: () => Get.back(),
         ),
         actions: [
+          IconButton(
+            icon: Icon(Icons.tune, color: primaryColor),
+            tooltip: 'ضبط المواقيت',
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              _showAdjustSheet(
+                context,
+                isDark: isDark,
+                backgroundColor: cardBackgroundColor,
+                primaryColor: primaryColor,
+                goldColor: goldColor,
+                textColor: textColor,
+              );
+            },
+          ),
           IconButton(
             icon: Icon(Icons.my_location, color: primaryColor),
             tooltip: 'تحديث الموقع',
@@ -146,6 +163,172 @@ class PrayerTimesView extends GetView<PrayerTimesController> {
           ),
         );
       }),
+    );
+  }
+
+  /// ضبط طريقة الحساب وتعديل دقائق كل صلاة لتطابق التقويم المحلي.
+  void _showAdjustSheet(
+    BuildContext context, {
+    required bool isDark,
+    required Color backgroundColor,
+    required Color primaryColor,
+    required Color goldColor,
+    required Color textColor,
+  }) {
+    var method = controller.selectedMethod.value;
+    final offsets = <String, int>{
+      for (final k in const ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'])
+        k: controller.offsets[k] ?? 0,
+    };
+    const names = {
+      'Fajr': 'الفجر',
+      'Dhuhr': 'الظهر',
+      'Asr': 'العصر',
+      'Maghrib': 'المغرب',
+      'Isha': 'العشاء',
+    };
+
+    Get.bottomSheet(
+      StatefulBuilder(
+        builder: (context, setState) {
+          return Directionality(
+            textDirection: TextDirection.rtl,
+            child: Container(
+              padding: EdgeInsets.all(20.w),
+              decoration: BoxDecoration(
+                color: backgroundColor,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+              ),
+              child: SafeArea(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextApp(
+                        text: 'ضبط المواقيت',
+                        color: primaryColor,
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      SizedBox(height: 4.h),
+                      TextApp(
+                        text:
+                            'إن اختلف الأذان عن تقويمك المحلي، اختر الطريقة الأقرب أو عدّل الدقائق.',
+                        color: textColor.withValues(alpha: 0.6),
+                        fontSize: 12.sp,
+                      ),
+                      SizedBox(height: 16.h),
+                      TextApp(
+                        text: 'طريقة الحساب',
+                        color: textColor,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      SizedBox(height: 6.h),
+                      DropdownButton<int>(
+                        isExpanded: true,
+                        value: method,
+                        items: [
+                          for (final m in kPrayerMethods)
+                            DropdownMenuItem(
+                              value: m.id,
+                              child: TextApp(
+                                text: m.name,
+                                color: textColor,
+                                fontSize: 13.sp,
+                              ),
+                            ),
+                        ],
+                        onChanged: (v) => setState(() => method = v ?? method),
+                      ),
+                      SizedBox(height: 12.h),
+                      TextApp(
+                        text: 'تعديل الدقائق لكل صلاة',
+                        color: textColor,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      for (final e in names.entries)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextApp(
+                                text: e.value,
+                                color: textColor,
+                                fontSize: 14.sp,
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(
+                                Icons.remove_circle_outline,
+                                color: primaryColor,
+                              ),
+                              onPressed: () => setState(() {
+                                final v = (offsets[e.key] ?? 0) - 1;
+                                offsets[e.key] = v < -30 ? -30 : v;
+                              }),
+                            ),
+                            SizedBox(
+                              width: 44.w,
+                              child: Center(
+                                child: TextApp(
+                                  text: '${offsets[e.key]}',
+                                  color: goldColor,
+                                  fontSize: 15.sp,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              icon: Icon(
+                                Icons.add_circle_outline,
+                                color: primaryColor,
+                              ),
+                              onPressed: () => setState(() {
+                                final v = (offsets[e.key] ?? 0) + 1;
+                                offsets[e.key] = v > 30 ? 30 : v;
+                              }),
+                            ),
+                          ],
+                        ),
+                      SizedBox(height: 12.h),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryColor,
+                            foregroundColor: isDark
+                                ? const Color(0xFF02160F)
+                                : Colors.white,
+                            padding: EdgeInsets.symmetric(vertical: 12.h),
+                          ),
+                          onPressed: () {
+                            Get.back();
+                            controller.applySettings(
+                              method: method,
+                              newOffsets: offsets,
+                            );
+                          },
+                          child: TextApp(
+                            text: 'حفظ وإعادة جدولة الأذان',
+                            color: isDark
+                                ? const Color(0xFF02160F)
+                                : Colors.white,
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      isScrollControlled: true,
     );
   }
 

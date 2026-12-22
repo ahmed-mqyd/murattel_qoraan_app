@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
+
 import '../controller/wasiya_controller.dart';
 
 class WasiyaView extends GetView<WasiyaController> {
@@ -742,9 +743,7 @@ class WasiyaView extends GetView<WasiyaController> {
   void _showResetDialog() {
     Get.defaultDialog(
       title: 'إعادة ضبط الوصية',
-      titleStyle: TextApp.style(
-        fontWeight: FontWeight.bold,
-      ),
+      titleStyle: TextApp.style(fontWeight: FontWeight.bold),
       middleText: 'هل تريد تصفير كل الخطوات والعدادات للبدء من جديد اليوم؟',
       middleTextStyle: TextApp.style(),
       backgroundColor: Colors.white,

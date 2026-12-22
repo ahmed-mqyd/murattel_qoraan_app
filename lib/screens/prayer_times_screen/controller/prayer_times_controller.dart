@@ -1,12 +1,9 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:http/http.dart' as http;
-import 'package:intl/intl.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:murattel_qoraan_app/core/location_services/location_services.dart';
-import 'package:murattel_qoraan_app/core/notification_services/notification_services.dart';
+import 'package:murattel_qoraan_app/core/services/prayer_times_service.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 import 'package:murattel_qoraan_app/core/utils/prayer_time_utils.dart';
 
 class PrayerTimesController extends GetxController {
@@ -16,206 +13,157 @@ class PrayerTimesController extends GetxController {
   final nextPrayerTime = ''.obs;
   final locationName = 'جاري تحديد الموقع...'.obs;
 
+  /// إعدادات الحساب الحالية (تُعرض في شاشة الضبط).
+  final selectedMethod = 4.obs;
+  final offsets = <String, int>{}.obs;
+
+  late final AppStorage _storage = Get.find<AppStorage>();
+  late final PrayerTimesService _service = PrayerTimesService(_storage);
+
+  static const Map<String, String> _arabicNames = {
+    'Fajr': 'الفجر',
+    'Sunrise': 'الشروق',
+    'Dhuhr': 'الظهر',
+    'Asr': 'العصر',
+    'Maghrib': 'المغرب',
+    'Isha': 'العشاء',
+  };
+
+  /// الصلوات المعتمدة لحساب «الصلاة القادمة» (دون الشروق).
+  static const List<String> _prayerKeys = [
+    'Fajr',
+    'Dhuhr',
+    'Asr',
+    'Maghrib',
+    'Isha',
+  ];
+
   @override
   void onInit() {
     super.onInit();
+    selectedMethod.value = _service.method;
+    offsets.assignAll(_service.offsets);
     fetchPrayerTimes();
   }
 
   Future<void> fetchPrayerTimes({bool forceRefresh = false}) async {
     isLoading.value = true;
-    final prefs = Get.find<SharedPreferences>();
-    final todayStr = DateFormat('dd-MM-yyyy').format(DateTime.now());
-    final cachedDate = prefs.getString('cached_prayer_date') ?? '';
-    final cachedTimesStr = prefs.getString('cached_prayer_times');
-
-    // 1. If cached prayer times are valid for today, and not forcing a refresh, just load them.
-    if (!forceRefresh && cachedTimesStr != null && cachedDate == todayStr) {
-      _loadLocalCachedData(prefs);
-      isLoading.value = false;
-      return;
-    }
-
     try {
-      double? latitude = prefs.getDouble('cached_latitude');
-      double? longitude = prefs.getDouble('cached_longitude');
-      String cityName = prefs.getString('cached_city_name') ?? '';
+      double? latitude = _storage.getDouble('cached_latitude');
+      double? longitude = _storage.getDouble('cached_longitude');
 
-      // 2. If we don't have cached coordinates OR we are forcing a refresh, request location via GPS.
+      // GPS فقط عند الطلب الصريح أو إذا لم يكن لدينا موقع محفوظ
       if (forceRefresh || latitude == null || longitude == null) {
-        // Request location permission first
         await LocationServices.checkAndRequestPermission();
-
-        // Check and prompt location service enablement
         await LocationServices.checkAndPromptLocationService();
-
-        // Retrieve GPS position using centralized LocationServices
         final Position? position = await LocationServices.determinePosition(
           accuracy: LocationAccuracy.high,
           timeout: const Duration(seconds: 10),
         );
-
-        // If we got a fresh position, update cache coordinates and fetch city name
         if (position != null) {
           latitude = position.latitude;
           longitude = position.longitude;
-          await prefs.setDouble('cached_latitude', latitude);
-          await prefs.setDouble('cached_longitude', longitude);
-
-          cityName = await LocationServices.getCityName(latitude, longitude);
-          if (cityName.isNotEmpty) {
-            await prefs.setString('cached_city_name', cityName);
-          }
+          await _storage.setDouble('cached_latitude', latitude);
+          await _storage.setDouble('cached_longitude', longitude);
+          final city = await LocationServices.getCityName(latitude, longitude);
+          if (city.isNotEmpty)
+            await _storage.setString('cached_city_name', city);
         }
       }
 
-      // If we still don't have coordinates (failed to fetch and no cached values), return.
       if (latitude == null || longitude == null) {
         locationName.value = 'يرجى تفعيل الموقع والاتصال بالإنترنت لأول مرة';
-        _loadLocalCachedData(prefs);
-        isLoading.value = false;
         return;
       }
 
-      // 3. Fetch from API using coordinates
-      final date = DateFormat('dd-MM-yyyy').format(DateTime.now());
-      final url = Uri.parse(
-        'https://api.aladhan.com/v1/timings/$date?latitude=$latitude&longitude=$longitude&method=4',
+      await _service.ensureCalendar(
+        latitude: latitude,
+        longitude: longitude,
+        force: forceRefresh,
       );
-
-      try {
-        final response = await http
-            .get(url)
-            .timeout(const Duration(seconds: 10));
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body);
-          final timings = data['data']['timings'];
-          final timezone = data['data']['meta']['timezone'] ?? '';
-
-          final String displayLoc = cityName.isNotEmpty
-              ? cityName
-              : 'موقعك الحالي ($timezone)';
-
-          prayerTimes.value = {
-            'الفجر': _formatTime(timings['Fajr']),
-            'الشروق': _formatTime(timings['Sunrise']),
-            'الظهر': _formatTime(timings['Dhuhr']),
-            'العصر': _formatTime(timings['Asr']),
-            'المغرب': _formatTime(timings['Maghrib']),
-            'العشاء': _formatTime(timings['Isha']),
-          };
-
-          _calculateNextPrayer(timings);
-          locationName.value = displayLoc;
-
-          // Schedule Notifications with Athan Sound
-          NotificationServices.schedulePrayerNotifications(
-            Map<String, String>.from(timings),
-          );
-
-          // Save timings, locName, and date to local cache
-          await prefs.setString('cached_prayer_times', jsonEncode(timings));
-          await prefs.setString('cached_location_name', displayLoc);
-          await prefs.setString('cached_prayer_date', date);
-        } else {
-          _loadLocalCachedData(prefs);
-        }
-      } catch (apiError) {
-        debugPrint('API Error: $apiError');
-        _loadLocalCachedData(prefs);
-      }
+      _showFromCache();
+      // جدولة الأذان لعدة أيام قادمة — لا تعتمد على فتح هذه الشاشة بعد الآن
+      await _service.scheduleFromCache();
     } catch (e) {
-      debugPrint('General Error in fetchPrayerTimes: $e');
-      _loadLocalCachedData(prefs);
+      debugPrint('Error in fetchPrayerTimes: $e');
+      _showFromCache();
     } finally {
       isLoading.value = false;
     }
   }
 
-  void _loadLocalCachedData(SharedPreferences prefs) {
-    final cachedTimesStr = prefs.getString('cached_prayer_times');
-    final cachedLoc = prefs.getString('cached_location_name');
-    final cachedDate = prefs.getString('cached_prayer_date') ?? '';
+  /// حفظ طريقة الحساب وتعديل الدقائق، ثم إعادة العرض والجدولة.
+  Future<void> applySettings({
+    required int method,
+    required Map<String, int> newOffsets,
+  }) async {
+    final methodChanged = method != _service.method;
+    await _service.saveSettings(method: method, offsets: newOffsets);
+    selectedMethod.value = method;
+    offsets.assignAll(newOffsets);
 
-    if (cachedTimesStr != null) {
-      final Map<String, dynamic> timings = jsonDecode(cachedTimesStr);
-      prayerTimes.value = {
-        'الفجر': _formatTime(timings['Fajr']),
-        'الشروق': _formatTime(timings['Sunrise']),
-        'الظهر': _formatTime(timings['Dhuhr']),
-        'العصر': _formatTime(timings['Asr']),
-        'المغرب': _formatTime(timings['Maghrib']),
-        'العشاء': _formatTime(timings['Isha']),
-      };
-      _calculateNextPrayer(timings);
-
-      // Schedule Notifications with Athan Sound from cache
-      NotificationServices.schedulePrayerNotifications(
-        Map<String, String>.from(timings),
-      );
-
-      final todayStr = DateFormat('dd-MM-yyyy').format(DateTime.now());
-      if (cachedDate == todayStr) {
-        locationName.value = cachedLoc ?? 'موقعك الحالي (محفوظ)';
-      } else {
-        locationName.value = '${cachedLoc ?? 'موقعك الحالي'} (بيانات سابقة)';
-      }
-    } else {
-      locationName.value = 'لا توجد بيانات محفوظة. يرجى الاتصال بالإنترنت';
+    if (methodChanged) {
+      // الطريقة تغيّر الأوقات نفسها: يُحمَّل التقويم من جديد ثم تُعاد الجدولة
+      await fetchPrayerTimes();
+      return;
     }
+    _showFromCache();
+    await _service.scheduleFromCache();
   }
 
-  String _formatTime(String time) {
+  void _showFromCache() {
+    final cachedCity = _storage.getString('cached_city_name') ?? '';
+    final today = _service.adjustedTimings(DateTime.now());
+    if (today == null) {
+      locationName.value = 'لا توجد بيانات محفوظة. يرجى الاتصال بالإنترنت';
+      return;
+    }
+    locationName.value = cachedCity.isNotEmpty ? cachedCity : 'موقعك الحالي';
+    prayerTimes.value = {
+      for (final k in PrayerTimesKeys.display)
+        if (today[k] != null) _arabicNames[k]!: _toArabicDigits(today[k]!),
+    };
+    _calculateNextPrayer(today);
+  }
+
+  void _calculateNextPrayer(Map<String, String> today) {
+    final now = DateTime.now();
+    for (final key in _prayerKeys) {
+      final raw = today[key];
+      if (raw == null) continue;
+      final at = prayerDateTime(now, raw);
+      if (at != null && at.isAfter(now)) {
+        nextPrayerName.value = _arabicNames[key]!;
+        nextPrayerTime.value = _toArabicDigits(cleanPrayerTimeString(raw));
+        return;
+      }
+    }
+    // مضت صلوات اليوم: التالي فجر الغد (من تقويم الغد إن توفر)
+    final tomorrow = _service.adjustedTimings(now.add(const Duration(days: 1)));
+    final fajr = tomorrow?['Fajr'] ?? today['Fajr'] ?? '';
+    nextPrayerName.value = 'الفجر';
+    nextPrayerTime.value = _toArabicDigits(cleanPrayerTimeString(fajr));
+  }
+
+  String _toArabicDigits(String input) {
     const english = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
     const arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-    var temp = cleanPrayerTimeString(time);
+    var temp = input;
     for (var i = 0; i < english.length; i++) {
       temp = temp.replaceAll(english[i], arabic[i]);
     }
     return temp;
   }
+}
 
-  void _calculateNextPrayer(Map<String, dynamic> timings) {
-    final now = DateTime.now();
-    final format = DateFormat('HH:mm');
-
-    final prayers = [
-      {'name': 'الفجر', 'time': timings['Fajr']},
-      {'name': 'الظهر', 'time': timings['Dhuhr']},
-      {'name': 'العصر', 'time': timings['Asr']},
-      {'name': 'المغرب', 'time': timings['Maghrib']},
-      {'name': 'العشاء', 'time': timings['Isha']},
-    ];
-
-    for (var prayer in prayers) {
-      final rawTime = prayer['time'] as String? ?? '';
-      final cleanTime = cleanPrayerTimeString(rawTime);
-      if (cleanTime.isEmpty) continue;
-
-      DateTime prayerTime;
-      try {
-        prayerTime = format.parse(cleanTime);
-      } catch (_) {
-        continue;
-      }
-
-      final prayerDateTime = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        prayerTime.hour,
-        prayerTime.minute,
-      );
-
-      if (prayerDateTime.isAfter(now)) {
-        nextPrayerName.value = prayer['name']!;
-        nextPrayerTime.value = _formatTime(rawTime);
-        return;
-      }
-    }
-
-    // إذا مضت كل الصلوات، التالي هو فجر الغد
-    nextPrayerName.value = 'الفجر';
-    nextPrayerTime.value = _formatTime(timings['Fajr'] ?? '');
-  }
+/// ترتيب عرض الأوقات في الشاشة.
+class PrayerTimesKeys {
+  static const List<String> display = [
+    'Fajr',
+    'Sunrise',
+    'Dhuhr',
+    'Asr',
+    'Maghrib',
+    'Isha',
+  ];
 }

@@ -6,6 +6,7 @@ import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:murattel_qoraan_app/core/animated_fade_in/animated_fade_in_wedget.dart';
 import 'package:murattel_qoraan_app/core/images/images_const.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
+
 import '../controller/splash_controller.dart';
 
 class SplashView extends GetView<SplashController> {

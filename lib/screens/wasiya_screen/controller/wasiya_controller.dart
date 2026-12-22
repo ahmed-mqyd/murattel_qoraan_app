@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
+
 import '../../home_screen/controller/home_controller.dart';
 
 class WasiyaController extends GetxController {
@@ -16,12 +17,12 @@ class WasiyaController extends GetxController {
   final istighfarCount = 0.obs;
 
   final isCompleted = false.obs;
-  late final SharedPreferences _prefs;
+  late final AppStorage _prefs;
 
   @override
   void onInit() {
     super.onInit();
-    _prefs = Get.find<SharedPreferences>();
+    _prefs = Get.find<AppStorage>();
     _loadState();
   }
 
@@ -42,14 +43,16 @@ class WasiyaController extends GetxController {
     } else {
       // Load partial state if saved
       isFatihaDone.value = _prefs.getBool('wasiya_step_1_$todayStr') ?? false;
-      isAyahKursiDone.value = _prefs.getBool('wasiya_step_2_$todayStr') ?? false;
-      isLastBaqarahDone.value = _prefs.getBool('wasiya_step_3_$todayStr') ?? false;
+      isAyahKursiDone.value =
+          _prefs.getBool('wasiya_step_2_$todayStr') ?? false;
+      isLastBaqarahDone.value =
+          _prefs.getBool('wasiya_step_3_$todayStr') ?? false;
       isIkhlasDone.value = _prefs.getBool('wasiya_step_4_$todayStr') ?? false;
       isFalaqDone.value = _prefs.getBool('wasiya_step_5_$todayStr') ?? false;
       isNasDone.value = _prefs.getBool('wasiya_step_6_$todayStr') ?? false;
       tasbeehCount.value = _prefs.getInt('wasiya_step_7_$todayStr') ?? 0;
       istighfarCount.value = _prefs.getInt('wasiya_step_8_$todayStr') ?? 0;
-      
+
       // Auto-focus on first incomplete step
       if (!isFatihaDone.value) {
         selectedStepIndex.value = 0;
@@ -106,9 +109,11 @@ class WasiyaController extends GetxController {
         break;
     }
     _checkCompletion();
-    
+
     // Auto-advance if marking as done
-    if (val && selectedStepIndex.value == index - 1 && selectedStepIndex.value < 7) {
+    if (val &&
+        selectedStepIndex.value == index - 1 &&
+        selectedStepIndex.value < 7) {
       selectedStepIndex.value++;
     }
   }
@@ -123,7 +128,7 @@ class WasiyaController extends GetxController {
       final todayStr = DateTime.now().toIso8601String().split('T')[0];
       _prefs.setInt('wasiya_step_7_$todayStr', tasbeehCount.value);
       _checkCompletion();
-      
+
       // Auto-advance to Istighfar when complete
       if (tasbeehCount.value == 100 && selectedStepIndex.value == 6) {
         selectedStepIndex.value = 7;
@@ -142,7 +147,7 @@ class WasiyaController extends GetxController {
 
   void resetWasiya() async {
     final todayStr = DateTime.now().toIso8601String().split('T')[0];
-    
+
     isFatihaDone.value = false;
     isAyahKursiDone.value = false;
     isLastBaqarahDone.value = false;
@@ -170,14 +175,16 @@ class WasiyaController extends GetxController {
   }
 
   void _checkCompletion() async {
-    final allReadDone = isFatihaDone.value &&
+    final allReadDone =
+        isFatihaDone.value &&
         isAyahKursiDone.value &&
         isLastBaqarahDone.value &&
         isIkhlasDone.value &&
         isFalaqDone.value &&
         isNasDone.value;
 
-    final allCountersDone = tasbeehCount.value >= 100 && istighfarCount.value >= 100;
+    final allCountersDone =
+        tasbeehCount.value >= 100 && istighfarCount.value >= 100;
 
     if (allReadDone && allCountersDone && !isCompleted.value) {
       isCompleted.value = true;

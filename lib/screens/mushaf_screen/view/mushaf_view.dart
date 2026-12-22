@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
 import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
+
 import '../controller/mushaf_controller.dart';
 
 class MushafView extends GetView<MushafController> {
@@ -104,7 +105,6 @@ class MushafView extends GetView<MushafController> {
       ),
     );
   }
-
 
   Widget _buildSurahIndex(
     BuildContext context,
@@ -235,7 +235,6 @@ class MushafView extends GetView<MushafController> {
       },
     );
   }
-
 
   String _toArabicNumber(int number) {
     const english = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];

@@ -46,3 +46,6 @@ app.*.map.json
 
 # Kotlin compiler daemon session cache (Gradle build artifact)
 /android/.kotlin/
+
+# مخرجات بناء أندرويد
+android/build/

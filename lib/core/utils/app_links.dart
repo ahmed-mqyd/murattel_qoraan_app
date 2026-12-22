@@ -37,6 +37,22 @@ Future<void> rateApp() async {
   }
 }
 
+/// رابط مراسلة المطوّر على واتساب.
+const String developerWhatsAppUrl = 'https://wa.me/972597767979';
+
+/// يفتح محادثة واتساب مع المطوّر (للاقتراحات والملاحظات والإبلاغ عن الأخطاء).
+Future<void> contactDeveloper() async {
+  try {
+    final ok = await launchUrl(
+      Uri.parse(developerWhatsAppUrl),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok) _showLinkError();
+  } catch (e) {
+    _showLinkError();
+  }
+}
+
 /// يفتح قائمة المشاركة في النظام لمشاركة رابط التطبيق على متجر Google Play
 Future<void> shareApp() async {
   try {

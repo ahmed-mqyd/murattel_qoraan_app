@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -6,8 +7,11 @@ import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+
 import 'dart:io';
+
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
+
 import '../../controller/mushaf_reader_controller.dart';
 
 /// ثيمات بطاقات الآيات
@@ -151,10 +155,7 @@ class _AyahCardSheetState extends State<AyahCardSheet> {
               SizedBox(height: 16.h),
 
               // Card Preview (RepaintBoundary for capture)
-              RepaintBoundary(
-                key: _cardKey,
-                child: _buildAyahCard(theme),
-              ),
+              RepaintBoundary(key: _cardKey, child: _buildAyahCard(theme)),
               SizedBox(height: 20.h),
 
               // Theme selector
@@ -196,7 +197,14 @@ class _AyahCardSheetState extends State<AyahCardSheet> {
                             width: 2.5.w,
                           ),
                           boxShadow: isSelected
-                              ? [BoxShadow(color: const Color(0xFFC5A059).withValues(alpha: 0.4), blurRadius: 8.r)]
+                              ? [
+                                  BoxShadow(
+                                    color: const Color(
+                                      0xFFC5A059,
+                                    ).withValues(alpha: 0.4),
+                                    blurRadius: 8.r,
+                                  ),
+                                ]
                               : null,
                         ),
                         child: Column(
@@ -282,7 +290,11 @@ class _AyahCardSheetState extends State<AyahCardSheet> {
             right: -20,
             child: Opacity(
               opacity: 0.07,
-              child: Icon(Icons.star_rounded, size: 120.r, color: theme.numberColor),
+              child: Icon(
+                Icons.star_rounded,
+                size: 120.r,
+                color: theme.numberColor,
+              ),
             ),
           ),
           Positioned(
@@ -290,7 +302,11 @@ class _AyahCardSheetState extends State<AyahCardSheet> {
             left: -20,
             child: Opacity(
               opacity: 0.07,
-              child: Icon(Icons.star_rounded, size: 120.r, color: theme.numberColor),
+              child: Icon(
+                Icons.star_rounded,
+                size: 120.r,
+                color: theme.numberColor,
+              ),
             ),
           ),
           // المحتوى
@@ -314,11 +330,17 @@ class _AyahCardSheetState extends State<AyahCardSheet> {
                       ),
                     ),
                     Container(
-                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 3.h),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 10.w,
+                        vertical: 3.h,
+                      ),
                       decoration: BoxDecoration(
                         color: theme.numberColor.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(8.r),
-                        border: Border.all(color: theme.numberColor.withValues(alpha: 0.3), width: 0.5),
+                        border: Border.all(
+                          color: theme.numberColor.withValues(alpha: 0.3),
+                          width: 0.5,
+                        ),
                       ),
                       child: Text(
                         '﴿ $_ayahNumber ﴾',
@@ -334,7 +356,10 @@ class _AyahCardSheetState extends State<AyahCardSheet> {
                 SizedBox(height: 16.h),
 
                 // Divider ذهبي
-                Container(height: 1, color: theme.numberColor.withValues(alpha: 0.25)),
+                Container(
+                  height: 1,
+                  color: theme.numberColor.withValues(alpha: 0.25),
+                ),
                 SizedBox(height: 20.h),
 
                 // نص الآية
@@ -354,7 +379,10 @@ class _AyahCardSheetState extends State<AyahCardSheet> {
                 SizedBox(height: 20.h),
 
                 // Divider ذهبي
-                Container(height: 1, color: theme.numberColor.withValues(alpha: 0.25)),
+                Container(
+                  height: 1,
+                  color: theme.numberColor.withValues(alpha: 0.25),
+                ),
                 SizedBox(height: 14.h),
 
                 // اسم السورة
@@ -383,20 +411,23 @@ class _AyahCardSheetState extends State<AyahCardSheet> {
       final RenderRepaintBoundary boundary =
           _cardKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
-      final ByteData? byteData =
-          await image.toByteData(format: ui.ImageByteFormat.png);
+      final ByteData? byteData = await image.toByteData(
+        format: ui.ImageByteFormat.png,
+      );
       final Uint8List pngBytes = byteData!.buffer.asUint8List();
 
       // حفظ الصورة في مسار مؤقت
       final directory = await getTemporaryDirectory();
-      final String filePath = '${directory.path}/ayah_card_${DateTime.now().millisecondsSinceEpoch}.png';
+      final String filePath =
+          '${directory.path}/ayah_card_${DateTime.now().millisecondsSinceEpoch}.png';
       final File file = File(filePath);
       await file.writeAsBytes(pngBytes);
 
       // مشاركة الصورة
       await Share.shareXFiles(
         [XFile(filePath, mimeType: 'image/png')],
-        text: 'سورة $_surahName - الآية $_ayahNumber\n\nمن تطبيق مُرَتِّل القرآن 📖',
+        text:
+            'سورة $_surahName - الآية $_ayahNumber\n\nمن تطبيق مُرَتِّل القرآن 📖',
       );
     } catch (e) {
       debugPrint('Error capturing card: $e');

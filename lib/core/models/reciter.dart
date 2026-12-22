@@ -1,4 +1,4 @@
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 
 /// مصدر الصوت للقارئ
 enum ReciterSource {
@@ -53,7 +53,7 @@ class Reciters {
 
   static const String defaultKey = 'alafasy';
 
-  /// مفتاح التخزين في SharedPreferences للقارئ المختار
+  /// مفتاح التخزين في AppStorage للقارئ المختار
   static const String prefsKey = 'settings_selected_reciter';
 
   static const List<Reciter> all = [
@@ -160,7 +160,7 @@ class Reciters {
   }
 
   /// القارئ المختار حالياً في إعدادات المستخدم
-  static Reciter selected(SharedPreferences prefs) {
+  static Reciter selected(AppStorage prefs) {
     return byKey(prefs.getString(prefsKey) ?? defaultKey);
   }
 }
