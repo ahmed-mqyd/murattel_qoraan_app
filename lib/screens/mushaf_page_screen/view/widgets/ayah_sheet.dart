@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:murattel_qoraan_app/core/services/mushaf_page_layout.dart';
 import 'package:murattel_qoraan_app/core/services/tafsir_service.dart';
+import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
 import 'package:murattel_qoraan_app/core/widgets/app_states.dart';
 
 import '../../controller/mushaf_page_controller.dart';
@@ -103,7 +104,7 @@ class _AyahSheetState extends State<AyahSheet> {
           const SizedBox(height: 12),
           Container(
             decoration: BoxDecoration(
-              color: colors.band.withValues(alpha: 0.45),
+              color: colors.highlight,
               borderRadius: BorderRadius.circular(24),
             ),
             padding: const EdgeInsets.all(4),
@@ -111,7 +112,7 @@ class _AyahSheetState extends State<AyahSheet> {
               dividerHeight: 0,
               indicatorSize: TabBarIndicatorSize.tab,
               indicator: BoxDecoration(
-                color: colors.line,
+                color: AppColors.primaryContainerLight,
                 borderRadius: BorderRadius.circular(20),
               ),
               labelColor: Colors.white,
@@ -136,8 +137,8 @@ class _AyahSheetState extends State<AyahSheet> {
         child: Column(
           children: [
             CircleAvatar(
-              backgroundColor: colors.band.withValues(alpha: 0.6),
-              child: Icon(icon, color: colors.line),
+              backgroundColor: colors.highlight,
+              child: Icon(icon, color: colors.accent),
             ),
             const SizedBox(height: 4),
             Text(label, style: TextStyle(fontSize: 12, color: colors.ink)),

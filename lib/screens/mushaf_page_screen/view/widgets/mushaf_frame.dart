@@ -1,31 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
 
-/// ألوان صفحة المصحف نهاراً وليلاً (على طراز مصحف المدينة).
+/// ألوان صفحة المصحف: هوية التطبيق (زمردي وذهبي على ورق كريمي).
 typedef MushafColors = ({
   Color background,
   Color paper,
   Color ink,
+
+  /// أرضية شريط الإطار وزخرفته.
   Color band,
+  Color motif,
+
+  /// حدود اللوحات والخطوط.
   Color line,
+
+  /// الأيقونات والعناصر المختارة.
+  Color accent,
+
+  /// تظليل الآية.
+  Color highlight,
 });
 
 MushafColors mushafColors(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
     ? (
-        background: const Color(0xFF06141A),
-        paper: const Color(0xFF0B2029),
-        ink: const Color(0xFFE8E6DC),
-        band: const Color(0xFF123B4A),
-        line: const Color(0xFF3F8FA8),
+        background: AppColors.backgroundDark,
+        paper: const Color(0xFF052219),
+        ink: const Color(0xFFE2E2E5),
+        band: const Color(0xFF064E3B),
+        motif: AppColors.secondaryLight,
+        line: AppColors.secondaryLight,
+        accent: const Color(0xFFA0D1BC),
+        highlight: AppColors.secondaryLight.withValues(alpha: 0.28),
       )
     : (
-        background: const Color(0xFFFDFBF4),
-        paper: const Color(0xFFEFF9FD),
-        ink: const Color(0xFF101418),
-        band: const Color(0xFFBFE6F2),
-        line: const Color(0xFF1B7F9E),
+        background: const Color(0xFFFDFBF7),
+        paper: const Color(0xFFFFFDF7),
+        ink: const Color(0xFF1A1C1E),
+        band: AppColors.primaryContainerLight,
+        motif: AppColors.secondaryLight,
+        line: AppColors.secondaryLight,
+        accent: AppColors.primaryLight,
+        highlight: AppColors.secondaryLight.withValues(alpha: 0.22),
       );
 
 /// إطار الصفحة المزخرف.
@@ -68,7 +86,7 @@ class _FramePainter extends CustomPainter {
       ..drawRect(inner.deflate(3), line..strokeWidth = 0.6);
 
     // زخرفة الشريط: معيّنات متتابعة بينها نقاط
-    final fill = Paint()..color = colors.line;
+    final fill = Paint()..color = colors.motif;
     const step = 16.0;
     const half = width / 2;
     void motif(Offset c) {
@@ -81,7 +99,7 @@ class _FramePainter extends CustomPainter {
           ..close(),
         fill,
       );
-      canvas.drawCircle(c, 1.1, Paint()..color = colors.paper);
+      canvas.drawCircle(c, 1.1, Paint()..color = colors.band);
     }
 
     final columns = ((size.width - width) / step).floor();
@@ -124,7 +142,7 @@ class MushafPlaque extends StatelessWidget {
           fontSize: 13.sp,
           height: 1.5,
           fontWeight: FontWeight.bold,
-          color: colors.ink,
+          color: colors.accent,
         ),
       ),
     ),

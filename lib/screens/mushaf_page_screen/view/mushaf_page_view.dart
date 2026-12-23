@@ -8,6 +8,7 @@ import 'package:murattel_qoraan_app/core/services/audio_download_service.dart';
 import 'package:murattel_qoraan_app/core/services/mushaf_page_layout.dart';
 import 'package:murattel_qoraan_app/core/services/mushaf_pages.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
+import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
 import 'package:murattel_qoraan_app/core/widgets/app_states.dart';
 
 import '../controller/mushaf_page_controller.dart';
@@ -89,7 +90,7 @@ class _Toolbar extends GetView<MushafPageController> {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: const Color(0xFF064E3B),
+    color: AppColors.primaryContainerLight,
     child: Row(
       children: [
         const BackButton(color: Colors.white),
@@ -211,7 +212,7 @@ class _PlayerBar extends GetView<MushafPageController> {
       children: [
         IconButton(
           tooltip: 'الآية السابقة',
-          icon: Icon(Icons.skip_next, color: colors.line),
+          icon: Icon(Icons.skip_next, color: colors.accent),
           onPressed: audio.playPrevious,
         ),
         IconButton(
@@ -220,17 +221,17 @@ class _PlayerBar extends GetView<MushafPageController> {
           icon: busy
               ? SizedBox.square(
                   dimension: 32,
-                  child: CircularProgressIndicator(color: colors.line),
+                  child: CircularProgressIndicator(color: colors.accent),
                 )
               : Icon(
                   playing ? Icons.pause_circle : Icons.play_circle,
-                  color: colors.line,
+                  color: colors.accent,
                 ),
           onPressed: controller.togglePlay,
         ),
         IconButton(
           tooltip: 'الآية التالية',
-          icon: Icon(Icons.skip_previous, color: colors.line),
+          icon: Icon(Icons.skip_previous, color: colors.accent),
           onPressed: audio.playNext,
         ),
       ],
@@ -393,7 +394,7 @@ class _PageTextState extends State<_PageText> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 border: Border.all(color: widget.colors.line, width: 1.6),
-                color: widget.colors.band.withValues(alpha: 0.5),
+                color: widget.colors.highlight,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -418,11 +419,7 @@ class _PageTextState extends State<_PageText> {
                   TextSpan(
                     text: _ayahText(ayah),
                     style: ayah == playing
-                        ? TextStyle(
-                            backgroundColor: widget.colors.band.withValues(
-                              alpha: 0.8,
-                            ),
-                          )
+                        ? TextStyle(backgroundColor: widget.colors.highlight)
                         : null,
                     recognizer: _longPress(context, ayah),
                   ),
