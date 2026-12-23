@@ -1133,7 +1133,7 @@ class _AnimatedFlameState extends State<_AnimatedFlame>
     final bool hasStreak = widget.streakVal > 0;
     return AnimatedBuilder(
       animation: _scaleAnim,
-      builder: (_, __) => Transform.scale(
+      builder: (_, _) => Transform.scale(
         scale: hasStreak ? _scaleAnim.value : 1.0,
         child: Text(hasStreak ? '🔥' : '💤', style: TextStyle(fontSize: 48.sp)),
       ),

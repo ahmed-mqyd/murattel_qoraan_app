@@ -22,7 +22,7 @@ class HifzReviewSessionView extends GetView<HifzReviewController> {
   Widget build(BuildContext context) {
     final c = ThemeColors.of(context);
     return PopScope(
-      onPopInvokedWithResult: (_, __) => controller.stopAudio(),
+      onPopInvokedWithResult: (_, _) => controller.stopAudio(),
       child: Scaffold(
         backgroundColor: c.backgroundColor,
         appBar: AppBar(

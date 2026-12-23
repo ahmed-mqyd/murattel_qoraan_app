@@ -172,7 +172,7 @@ class _AyahCardSheetState extends State<AyahCardSheet> {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: ayahCardThemes.length,
-                  separatorBuilder: (_, __) => SizedBox(width: 8.w),
+                  separatorBuilder: (_, _) => SizedBox(width: 8.w),
                   itemBuilder: (_, i) {
                     final t = ayahCardThemes[i];
                     final isSelected = i == _selectedTheme;
