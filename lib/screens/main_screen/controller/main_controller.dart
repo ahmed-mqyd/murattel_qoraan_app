@@ -1,3 +1,4 @@
+import 'package:murattel_qoraan_app/core/services/saved_reminders.dart';
 import 'package:murattel_qoraan_app/core/services/app_links.dart';
 import 'package:murattel_qoraan_app/core/services/dhikr_bubble_service.dart';
 import 'package:murattel_qoraan_app/core/services/spoken_reminder_service.dart';
@@ -36,6 +37,7 @@ class MainController extends GetxController with WidgetsBindingObserver {
       try {
         await NotificationServices.initialize();
         await NotificationServices.scheduleDailySpiritualGoals();
+        await restoreSavedReminders(Get.find<AppStorage>());
         await NotificationServices.checkAppLaunchNotification();
         await _refreshAdhan();
       } catch (e) {
