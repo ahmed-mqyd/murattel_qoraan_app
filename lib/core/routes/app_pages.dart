@@ -37,8 +37,6 @@ import 'package:murattel_qoraan_app/screens/suluk_screen/controller/suluk_contro
 import 'package:murattel_qoraan_app/screens/settings_screen/controller/settings_controller.dart';
 import 'package:murattel_qoraan_app/screens/qibla_screen/view/qibla_view.dart';
 import 'package:murattel_qoraan_app/screens/qibla_screen/controller/qibla_controller.dart';
-import 'package:murattel_qoraan_app/screens/mushaf_reader_screen/view/mushaf_reader_view.dart';
-import 'package:murattel_qoraan_app/screens/mushaf_reader_screen/controller/mushaf_reader_controller.dart';
 import 'package:murattel_qoraan_app/screens/prayer_times_screen/view/prayer_times_view.dart';
 import 'package:murattel_qoraan_app/screens/prayer_times_screen/controller/prayer_times_controller.dart';
 import 'package:murattel_qoraan_app/screens/azkar_screen/view/azkar_view.dart';
@@ -88,18 +86,10 @@ abstract class AppPages {
       transition: Transition.rightToLeft,
     ),
     GetPage(
-      name: Routes.mushafPage,
+      name: Routes.mushafReader,
       page: () => const MushafPageView(),
       binding: BindingsBuilder(() {
         Get.put(MushafPageController());
-      }),
-      transition: Transition.rightToLeft,
-    ),
-    GetPage(
-      name: Routes.mushafReader,
-      page: () => const MushafReaderView(),
-      binding: BindingsBuilder(() {
-        Get.put(MushafReaderController());
       }),
       transition: Transition.rightToLeft,
     ),

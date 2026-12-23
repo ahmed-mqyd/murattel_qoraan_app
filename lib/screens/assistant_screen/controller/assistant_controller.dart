@@ -1,3 +1,4 @@
+import 'package:murattel_qoraan_app/screens/mushaf_page_screen/controller/mushaf_page_controller.dart';
 import 'package:flutter/widgets.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:get/get.dart';
@@ -247,12 +248,16 @@ class AssistantController extends GetxController {
       case AssistantAction.biggerFont:
       case AssistantAction.smallerFont:
         final prefs = Get.find<AppStorage>();
-        final step = command.action == AssistantAction.biggerFont ? 2 : -2;
-        final size = ((prefs.getDouble('mushaf_ar_font_size') ?? 24) + step)
-            .clamp(18, 40)
-            .toDouble();
-        await prefs.setDouble('mushaf_ar_font_size', size);
-        message.value = 'حجم خط المصحف: ${size.toInt()}';
+        final step = command.action == AssistantAction.biggerFont
+            ? 0.15
+            : -0.15;
+        final zoom =
+            ((prefs.getDouble(MushafPageController.zoomKey) ?? 1) + step).clamp(
+              MushafPageController.minZoom,
+              MushafPageController.maxZoom,
+            );
+        await prefs.setDouble(MushafPageController.zoomKey, zoom);
+        message.value = 'حجم خط المصحف: ${(zoom * 100).round()}٪';
       default:
         return false;
     }

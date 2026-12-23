@@ -12,8 +12,6 @@ import 'dart:io';
 
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 
-import '../../controller/mushaf_reader_controller.dart';
-
 /// ثيمات بطاقات الآيات
 class CardTheme {
   final String name;
@@ -94,13 +92,15 @@ const List<CardTheme> ayahCardThemes = [
 
 /// Bottom Sheet لإنشاء ومشاركة بطاقة آية
 class AyahCardSheet extends StatefulWidget {
-  final int ayahIndex;
-  final MushafReaderController controller;
+  final String ayahText;
+  final String surahName;
+  final int ayahNumber;
 
   const AyahCardSheet({
     super.key,
-    required this.ayahIndex,
-    required this.controller,
+    required this.ayahText,
+    required this.surahName,
+    required this.ayahNumber,
   });
 
   @override
@@ -112,9 +112,10 @@ class _AyahCardSheetState extends State<AyahCardSheet> {
   bool _isSharing = false;
   final GlobalKey _cardKey = GlobalKey();
 
-  String get _ayahText => widget.controller.getCleanArText(widget.ayahIndex);
-  String get _surahName => widget.controller.surahName;
-  int get _ayahNumber => widget.ayahIndex + 1;
+  String get _ayahText => widget.ayahText;
+  String get _surahName =>
+      widget.surahName.replaceFirst(RegExp(r'^\S*سُور\S*\s+'), '');
+  int get _ayahNumber => widget.ayahNumber;
 
   @override
   Widget build(BuildContext context) {

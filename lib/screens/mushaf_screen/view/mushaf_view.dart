@@ -56,9 +56,9 @@ class MushafView extends GetView<MushafController> {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: () => Get.toNamed(Routes.mushafPage),
+                      onPressed: () => Get.toNamed(Routes.mushafReader),
                       icon: const Icon(Icons.auto_stories),
-                      label: const Text('القراءة بصفحات المصحف'),
+                      label: const Text('متابعة من آخر صفحة'),
                     ),
                   ),
                   SizedBox(height: 12.h),

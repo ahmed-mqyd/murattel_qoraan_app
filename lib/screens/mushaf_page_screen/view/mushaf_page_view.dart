@@ -4,38 +4,24 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
+import 'package:murattel_qoraan_app/core/services/audio_download_service.dart';
 import 'package:murattel_qoraan_app/core/services/mushaf_page_layout.dart';
 import 'package:murattel_qoraan_app/core/services/mushaf_pages.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/widgets/app_states.dart';
 
 import '../controller/mushaf_page_controller.dart';
-
-const _gold = Color(0xFFC5A059);
-
-/// ألوان الورق والحبر نهاراً وليلاً.
-({Color paper, Color ink, Color frame}) _palette(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? (
-        paper: const Color(0xFF0B1F18),
-        ink: const Color(0xFFE8E2CF),
-        frame: const Color(0xFF3E6B59),
-      )
-    : (
-        paper: const Color(0xFFFBF5E6),
-        ink: const Color(0xFF1C1A14),
-        frame: const Color(0xFF064E3B),
-      );
+import 'widgets/ayah_sheet.dart';
+import 'widgets/mushaf_frame.dart';
 
 class MushafPageView extends GetView<MushafPageController> {
   const MushafPageView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final colors = _palette(context);
+    final colors = mushafColors(context);
     return Scaffold(
-      backgroundColor: colors.paper,
+      backgroundColor: colors.background,
       body: SafeArea(
         child: Obx(() {
           if (controller.isLoading.value) return const AppLoading();
@@ -59,33 +45,34 @@ class MushafPageView extends GetView<MushafPageController> {
                   ),
                   Expanded(
                     // المصحف يُقلَّب من اليمين إلى اليسار في كل لغات الواجهة
-                    child: Directionality(
-                      textDirection: TextDirection.rtl,
-                      child: PageView.builder(
-                        controller: controller.pages,
-                        onPageChanged: controller.onPageChanged,
-                        itemCount: kMushafPageCount,
-                        itemBuilder: (context, index) =>
-                            _Sheet(number: index + 1),
+                    child: Listener(
+                      onPointerDown: controller.pointerDown,
+                      onPointerMove: controller.pointerMove,
+                      onPointerUp: controller.pointerUp,
+                      onPointerCancel: controller.pointerUp,
+                      child: Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: Obx(
+                          () => PageView.builder(
+                            controller: controller.pages,
+                            physics: controller.pinching.value
+                                ? const NeverScrollableScrollPhysics()
+                                : null,
+                            onPageChanged: controller.onPageChanged,
+                            itemCount: kMushafPageCount,
+                            itemBuilder: (context, index) =>
+                                _Sheet(number: index + 1),
+                          ),
+                        ),
                       ),
                     ),
                   ),
+                  Obx(
+                    () => controller.chromeVisible.value
+                        ? _PlayerBar(colors: colors)
+                        : const SizedBox.shrink(),
+                  ),
                 ],
-              ),
-              Obx(
-                () => controller.isPlayingHere
-                    ? Positioned(
-                        bottom: 0,
-                        left: 8.w,
-                        child: IconButton(
-                          tooltip: 'إيقاف التلاوة',
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          icon: Icon(Icons.stop_circle, color: colors.frame),
-                          onPressed: controller.stop,
-                        ),
-                      )
-                    : const SizedBox.shrink(),
               ),
             ],
           );
@@ -98,22 +85,35 @@ class MushafPageView extends GetView<MushafPageController> {
 class _Toolbar extends GetView<MushafPageController> {
   const _Toolbar({required this.colors});
 
-  final ({Color paper, Color ink, Color frame}) colors;
+  final MushafColors colors;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: colors.frame,
+    color: const Color(0xFF064E3B),
     child: Row(
       children: [
         const BackButton(color: Colors.white),
         Expanded(
-          child: TextApp(
-            text: 'المصحف',
-            color: Colors.white,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.bold,
+          child: Obx(
+            () => TextApp(
+              text: controller.surahName(controller.surahId.value),
+              color: Colors.white,
+              fontSize: 16.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
+        IconButton(
+          tooltip: 'تصغير الخط',
+          icon: const Icon(Icons.text_decrease, color: Colors.white),
+          onPressed: () => controller.setZoom(controller.zoom.value - 0.15),
+        ),
+        IconButton(
+          tooltip: 'تكبير الخط',
+          icon: const Icon(Icons.text_increase, color: Colors.white),
+          onPressed: () => controller.setZoom(controller.zoom.value + 0.15),
+        ),
+        Obx(() => _download(context)),
         IconButton(
           tooltip: 'الانتقال إلى صفحة',
           icon: const Icon(Icons.find_in_page, color: Colors.white),
@@ -122,6 +122,52 @@ class _Toolbar extends GetView<MushafPageController> {
       ],
     ),
   );
+
+  Widget _download(BuildContext context) {
+    if (controller.isDownloading.value) {
+      return Padding(
+        padding: EdgeInsets.all(12.r),
+        child: SizedBox.square(
+          dimension: 22,
+          child: CircularProgressIndicator(
+            value: controller.downloadProgress.value,
+            color: Colors.white,
+            strokeWidth: 3,
+          ),
+        ),
+      );
+    }
+    final done =
+        controller.downloadState.value == SurahDownloadState.downloaded;
+    return IconButton(
+      tooltip: done ? 'حذف تلاوة السورة' : 'تحميل تلاوة السورة',
+      icon: Icon(
+        done ? Icons.delete_outline : Icons.cloud_download_outlined,
+        color: Colors.white,
+      ),
+      onPressed: done ? () => _confirmDelete(context) : controller.download,
+    );
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('حذف التلاوة المحمّلة؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('إلغاء'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (yes == true) await controller.deleteDownload();
+  }
 
   Future<void> _askPage(BuildContext context) async {
     var typed = '';
@@ -145,13 +191,54 @@ class _Toolbar extends GetView<MushafPageController> {
         ],
       ),
     );
-    if (number != null) {
-      controller.pages.jumpToPage(number.clamp(1, kMushafPageCount) - 1);
-    }
+    if (number != null) controller.jumpTo(number);
   }
 }
 
-/// ورقة واحدة: رأس (السورة والجزء) ثم الآيات ثم رقم الصفحة.
+/// أزرار التلاوة أسفل الصفحة.
+class _PlayerBar extends GetView<MushafPageController> {
+  const _PlayerBar({required this.colors});
+
+  final MushafColors colors;
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final audio = controller.audio;
+    final busy = audio.isAudioLoading.value;
+    final playing = audio.isPlaying.value;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        IconButton(
+          tooltip: 'الآية السابقة',
+          icon: Icon(Icons.skip_next, color: colors.line),
+          onPressed: audio.playPrevious,
+        ),
+        IconButton(
+          tooltip: playing ? 'إيقاف مؤقت' : 'استماع',
+          iconSize: 40,
+          icon: busy
+              ? SizedBox.square(
+                  dimension: 32,
+                  child: CircularProgressIndicator(color: colors.line),
+                )
+              : Icon(
+                  playing ? Icons.pause_circle : Icons.play_circle,
+                  color: colors.line,
+                ),
+          onPressed: controller.togglePlay,
+        ),
+        IconButton(
+          tooltip: 'الآية التالية',
+          icon: Icon(Icons.skip_previous, color: colors.line),
+          onPressed: audio.playNext,
+        ),
+      ],
+    );
+  });
+}
+
+/// ورقة واحدة: إطار، وفيه اسم السورة والجزء ثم الآيات ثم رقم الصفحة.
 class _Sheet extends GetView<MushafPageController> {
   const _Sheet({required this.number});
 
@@ -159,40 +246,37 @@ class _Sheet extends GetView<MushafPageController> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = _palette(context);
+    final colors = mushafColors(context);
     final page = controller.pageAt(number);
-    final header = TextApp.style(color: colors.frame, fontSize: 12.sp);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: controller.toggleChrome,
       child: Padding(
-        padding: EdgeInsets.all(8.r),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(page.blocks.first.surahName, style: header),
-                Text('الجزء ${arabicDigits(page.juz)}', style: header),
-              ],
-            ),
-            SizedBox(height: 4.h),
-            Expanded(
-              child: Container(
-                padding: EdgeInsets.all(3.r),
-                decoration: BoxDecoration(
-                  border: Border.all(color: colors.frame, width: 2),
-                ),
-                child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8.w),
-                  decoration: BoxDecoration(border: Border.all(color: _gold)),
-                  child: _PageText(page: page, ink: colors.ink),
+        padding: EdgeInsets.all(6.r),
+        child: MushafFrame(
+          colors: colors,
+          child: Column(
+            children: [
+              Row(
+                textDirection: TextDirection.rtl,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  MushafPlaque(text: juzTitle(page.juz), colors: colors),
+                  MushafPlaque(
+                    text: page.blocks.first.surahName,
+                    colors: colors,
+                  ),
+                ],
+              ),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4.w),
+                  child: _PageText(page: page, colors: colors),
                 ),
               ),
-            ),
-            SizedBox(height: 4.h),
-            Text(arabicDigits(number), style: header),
-          ],
+              MushafPlaque(text: arabicDigits(number), colors: colors),
+            ],
+          ),
         ),
       ),
     );
@@ -201,10 +285,10 @@ class _Sheet extends GetView<MushafPageController> {
 
 /// نص الصفحة بأكبر خط يملأ الإطار دون تمرير.
 class _PageText extends StatefulWidget {
-  const _PageText({required this.page, required this.ink});
+  const _PageText({required this.page, required this.colors});
 
   final MushafPage page;
-  final Color ink;
+  final MushafColors colors;
 
   @override
   State<_PageText> createState() => _PageTextState();
@@ -222,17 +306,17 @@ class _PageTextState extends State<_PageText> {
     super.dispose();
   }
 
-  TextStyle _style(double size) => GoogleFonts.amiri(
+  TextStyle _style(double size) => GoogleFonts.amiriQuran(
     fontSize: size,
-    height: 1.9,
+    height: 1.95,
     letterSpacing: 0,
     wordSpacing: 0,
-    color: widget.ink,
+    color: widget.colors.ink,
   );
 
   double _bannerHeight(double size) => size * 2.2;
 
-  String _ayahText(PageAyah a) => '${a.text} ﴿${arabicDigits(a.ayah)}﴾ ';
+  String _ayahText(PageAyah a) => '${a.text} \u06DD${arabicDigits(a.ayah)} ';
 
   /// بحث ثنائي عن أكبر حجم خط يتسع له الإطار.
   double _fit(Size box, TextScaler scaler) {
@@ -272,16 +356,23 @@ class _PageTextState extends State<_PageText> {
         // حجم الخط محسوب ليملأ الصفحة، فلا يُضاعَف بإعداد النظام
         const scaler = TextScaler.noScaling;
         final size = _fit(box.biggest, scaler);
-        // ضمان: لو زاد النص عن القياس تُصغَّر الصفحة كلها ولا تفيض
-        return Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: SizedBox(
-              width: box.maxWidth,
-              child: Obx(() => _content(context, size, controller.playingAyah)),
+        return Obx(() {
+          final zoom = controller.zoom.value;
+          final text = _content(
+            context,
+            size * zoom,
+            controller.playingAyah ?? controller.selected.value,
+          );
+          // مكبَّرة: تُمرَّر رأسياً
+          if (zoom > 1) return SingleChildScrollView(child: text);
+          // ضمان: لو زاد النص عن القياس تُصغَّر الصفحة كلها ولا تفيض
+          return Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(width: box.maxWidth, child: text),
             ),
-          ),
-        );
+          );
+        });
       },
     ),
   );
@@ -301,7 +392,8 @@ class _PageTextState extends State<_PageText> {
               height: _bannerHeight(size),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                border: Border.all(color: _gold, width: 2),
+                border: Border.all(color: widget.colors.line, width: 1.6),
+                color: widget.colors.band.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -327,7 +419,9 @@ class _PageTextState extends State<_PageText> {
                     text: _ayahText(ayah),
                     style: ayah == playing
                         ? TextStyle(
-                            backgroundColor: _gold.withValues(alpha: 0.3),
+                            backgroundColor: widget.colors.band.withValues(
+                              alpha: 0.8,
+                            ),
                           )
                         : null,
                     recognizer: _longPress(context, ayah),
@@ -352,52 +446,13 @@ class _PageTextState extends State<_PageText> {
 
   void _showActions(BuildContext context, PageAyah ayah) {
     HapticFeedback.selectionClick();
-    final surah = widget.page.blocks
-        .firstWhere((b) => b.surahId == ayah.surahId)
-        .surahName;
+    controller.select(ayah);
     showModalBottomSheet<void>(
       context: context,
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(title: Text('$surah — الآية ${arabicDigits(ayah.ayah)}')),
-            ListTile(
-              leading: const Icon(Icons.play_arrow),
-              title: const Text('استماع من هذه الآية'),
-              onTap: () {
-                Navigator.pop(sheet);
-                controller.playFrom(widget.page.number, ayah);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.menu_book),
-              title: const Text('التفسير والعلامة (وضع القراءة)'),
-              onTap: () {
-                Navigator.pop(sheet);
-                Get.toNamed(
-                  Routes.mushafReader,
-                  arguments: {
-                    'id': ayah.surahId,
-                    'name': surah,
-                    'initialAyahIndex': ayah.ayah - 1,
-                  },
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.copy),
-              title: const Text('نسخ الآية'),
-              onTap: () {
-                Navigator.pop(sheet);
-                Clipboard.setData(
-                  ClipboardData(text: '${ayah.text} [$surah: ${ayah.ayah}]'),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      builder: (_) => AyahSheet(ayah: ayah),
     );
   }
 }
