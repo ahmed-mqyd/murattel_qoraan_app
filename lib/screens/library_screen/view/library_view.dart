@@ -25,6 +25,90 @@ class LibraryView extends GetView<LibraryController> {
     await controller.refreshTracks();
   }
 
+  Future<void> _confirmDelete() async {
+    final ok = await Get.dialog<bool>(
+      AlertDialog(
+        title: const Text('حذف من الجهاز'),
+        content: Text(
+          'تُحذف ملفات ${_ar(controller.selected.length)} من السور المحددة، '
+          'ويمكن تحميلها من جديد.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: const Text('إلغاء'),
+          ),
+          TextButton(
+            onPressed: () => Get.back(result: true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (ok ?? false) await controller.deleteSelected();
+  }
+
+  /// البحث، ومتابعة آخر استماع، وشريط التحديد.
+  Widget _header(ThemeColors c) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
+      child: Obx(() {
+        if (controller.tracks.isEmpty) return const SizedBox.shrink();
+        final last = controller.resumeTrack;
+        return Column(
+          children: [
+            TextField(
+              textDirection: TextDirection.rtl,
+              onChanged: (v) => controller.query.value = v,
+              style: TextStyle(color: c.textColor),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: 'ابحث باسم السورة أو القارئ',
+                hintTextDirection: TextDirection.rtl,
+                prefixIcon: Icon(Icons.search, color: c.goldColor),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+              ),
+            ),
+            if (controller.selected.isNotEmpty)
+              Row(
+                children: [
+                  Expanded(
+                    child: TextApp(
+                      text: 'المحدد: ${_ar(controller.selected.length)}',
+                      color: c.textColor,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: controller.selected.clear,
+                    child: const Text('إلغاء'),
+                  ),
+                  IconButton(
+                    tooltip: 'حذف المحدد',
+                    icon: const Icon(Icons.delete_outline),
+                    color: c.primaryColor,
+                    onPressed: _confirmDelete,
+                  ),
+                ],
+              )
+            else if (last != null && controller.currentKey.value.isEmpty)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.history, color: c.goldColor),
+                title: TextApp(
+                  text: 'تابع: ${last.title} — ${last.reciter.arabicName}',
+                  color: c.textColor,
+                  fontSize: 13.sp,
+                ),
+                onTap: controller.resumeLast,
+              ),
+          ],
+        );
+      }),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = ThemeColors.of(context);
@@ -58,6 +142,7 @@ class LibraryView extends GetView<LibraryController> {
               ],
             ),
           ),
+          _header(c),
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
@@ -96,14 +181,17 @@ class LibraryView extends GetView<LibraryController> {
                 );
               }
               final current = controller.currentKey.value;
+              final visible = controller.visibleTracks;
+              final selected = controller.selected.toSet();
               return RefreshIndicator(
                 onRefresh: controller.refreshTracks,
                 child: ListView.builder(
                   padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
-                  itemCount: controller.tracks.length,
+                  itemCount: visible.length,
                   itemBuilder: (context, i) {
-                    final t = controller.tracks[i];
+                    final t = visible[i];
                     final active = t.key == current;
+                    final marked = selected.contains(t.key);
                     return Container(
                       margin: EdgeInsets.only(bottom: 8.h),
                       decoration: BoxDecoration(
@@ -114,9 +202,15 @@ class LibraryView extends GetView<LibraryController> {
                         ),
                       ),
                       child: ListTile(
-                        onTap: () => controller.playAt(i),
+                        onTap: () => selected.isEmpty
+                            ? controller.playAt(controller.tracks.indexOf(t))
+                            : controller.toggleSelected(t),
+                        onLongPress: () => controller.toggleSelected(t),
+                        selected: marked,
                         leading: Icon(
-                          active
+                          marked
+                              ? Icons.check_circle
+                              : active
                               ? Icons.graphic_eq_rounded
                               : Icons.play_circle_outline_rounded,
                           color: c.goldColor,
@@ -272,6 +366,12 @@ class LibraryView extends GetView<LibraryController> {
                   ],
                   controller.timesEach.value,
                   controller.setTimesEach,
+                ),
+                label('فاصل بين السور (ثانية)'),
+                chips(
+                  const [(0, 'بلا'), (3, '٣'), (5, '٥'), (10, '١٠')],
+                  controller.gapSeconds.value,
+                  controller.setGap,
                 ),
                 label('السرعة'),
                 chips(

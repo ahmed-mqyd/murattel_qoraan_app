@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:get/get.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:murattel_qoraan_app/core/controllers/audio_controller.dart';
+import 'package:murattel_qoraan_app/core/services/assistant_parser.dart';
+import 'package:murattel_qoraan_app/core/services/audio_download_service.dart';
 import 'package:murattel_qoraan_app/core/services/library_scanner.dart';
 import 'package:murattel_qoraan_app/core/services/playback_queue.dart';
 import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
@@ -27,6 +29,19 @@ class LibraryController extends GetxController {
   /// دقائق مؤقت النوم المختارة (0 = متوقف).
   final sleepMinutes = 0.obs;
 
+  /// فاصل بالثواني بين تشغيل وآخر.
+  final gapSeconds = 0.obs;
+  final query = ''.obs;
+
+  /// مفاتيح السور المحددة للحذف.
+  final selected = <String>{}.obs;
+
+  /// موضع الاستماع المحفوظ من المرة السابقة.
+  final resume = Rxn<({String key, Duration position})>();
+
+  StreamSubscription<Duration>? _positionSub;
+  int _savedSecond = -1;
+
   PlaybackQueue? _queue;
   Timer? _sleepTimer;
   StreamSubscription<PlayerState>? _sub;
@@ -42,7 +57,18 @@ class LibraryController extends GetxController {
     timesEach.value = _storage.getInt('library_times') ?? 1;
     shuffle.value = _storage.getBool('library_shuffle') ?? false;
     speed.value = _storage.getDouble('library_speed') ?? 1.0;
+    gapSeconds.value = _storage.getInt('library_gap') ?? 0;
+    final resumeKey = _storage.getString('library_resume_key');
+    if (resumeKey != null) {
+      resume.value = (
+        key: resumeKey,
+        position: Duration(
+          seconds: _storage.getInt('library_resume_second') ?? 0,
+        ),
+      );
+    }
     _sub = _audio.audioPlayer.playerStateStream.listen(_onState);
+    _positionSub = _audio.audioPlayer.positionStream.listen(_savePosition);
   }
 
   @override
@@ -69,6 +95,72 @@ class LibraryController extends GetxController {
       if (t.key == currentKey.value) return t;
     }
     return null;
+  }
+
+  /// السور المطابقة للبحث (باسم السورة أو القارئ).
+  List<LibraryTrack> get visibleTracks {
+    final needle = AssistantParser.normalize(query.value);
+    if (needle.isEmpty) return tracks;
+    return tracks
+        .where(
+          (t) => AssistantParser.normalize(
+            '${t.title} ${t.reciter.arabicName}',
+          ).contains(needle),
+        )
+        .toList();
+  }
+
+  LibraryTrack? get resumeTrack {
+    final key = resume.value?.key;
+    for (final t in tracks) {
+      if (t.key == key) return t;
+    }
+    return null;
+  }
+
+  Future<void> resumeLast() async {
+    final saved = resume.value;
+    final track = resumeTrack;
+    if (saved == null || track == null) return;
+    await playAt(tracks.indexOf(track));
+    // موضع المقطع داخل السورة المؤلفة من آيات منفصلة لا يُحفظ، فنبدأ أولها
+    if (track.files.length == 1) await _audio.audioPlayer.seek(saved.position);
+  }
+
+  void _savePosition(Duration position) {
+    if (!isOwner || currentKey.value.isEmpty) return;
+    final second = position.inSeconds;
+    if (second % 5 != 0 || second == _savedSecond) return;
+    _savedSecond = second;
+    _storage.setString('library_resume_key', currentKey.value);
+    _storage.setInt('library_resume_second', second);
+    resume.value = (key: currentKey.value, position: position);
+  }
+
+  Future<void> setGap(int seconds) async {
+    gapSeconds.value = seconds;
+    await _storage.setInt('library_gap', seconds);
+  }
+
+  void toggleSelected(LibraryTrack track) {
+    if (!selected.remove(track.key)) selected.add(track.key);
+  }
+
+  /// يحذف ملفات السور المحددة من الجهاز (يؤكد المستخدم قبل الاستدعاء).
+  Future<void> deleteSelected() async {
+    final doomed = tracks.where((t) => selected.contains(t.key)).toList();
+    if (doomed.any((t) => t.key == currentKey.value)) await stop();
+    _queue = null;
+    for (final track in doomed) {
+      try {
+        await AudioDownloadService.deleteSurah(track.reciter, track.surahId);
+      } catch (e) {
+        Get.log('فشل حذف السورة: $e');
+      }
+    }
+    selected.clear();
+    await refreshTracks();
+    await _audio.forceRebuildPlaylist();
   }
 
   Future<void> playAt(int index) async {
@@ -114,7 +206,10 @@ class LibraryController extends GetxController {
       if (q?.onCompleted() == null) {
         await stop();
       } else {
-        await _playCurrent();
+        final finished = currentKey.value;
+        await Future<void>.delayed(Duration(seconds: gapSeconds.value));
+        // ربما أوقف المستخدم أو اختار غيرها أثناء الفاصل
+        if (isOwner && currentKey.value == finished) await _playCurrent();
       }
     } finally {
       _advancing = false;
@@ -185,6 +280,7 @@ class LibraryController extends GetxController {
   @override
   void onClose() {
     _sub?.cancel();
+    _positionSub?.cancel();
     _sleepTimer?.cancel();
     super.onClose();
   }
