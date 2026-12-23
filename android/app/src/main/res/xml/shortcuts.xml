@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="assistant"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_assistant">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="murattel:///assistant"
+            android:targetClass="com.murattel.quraan.murattel_qoraan_app.MainActivity"
+            android:targetPackage="com.murattel.quraan.murattel_qoraan_app" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="mushaf"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_mushaf">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="murattel:///mushaf-page"
+            android:targetClass="com.murattel.quraan.murattel_qoraan_app.MainActivity"
+            android:targetPackage="com.murattel.quraan.murattel_qoraan_app" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="azkar"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_azkar">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="murattel:///azkar-library"
+            android:targetClass="com.murattel.quraan.murattel_qoraan_app.MainActivity"
+            android:targetPackage="com.murattel.quraan.murattel_qoraan_app" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="prayer"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_prayer">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="murattel:///prayer-times"
+            android:targetClass="com.murattel.quraan.murattel_qoraan_app.MainActivity"
+            android:targetPackage="com.murattel.quraan.murattel_qoraan_app" />
+    </shortcut>
+</shortcuts>

@@ -8,6 +8,8 @@ import 'package:murattel_qoraan_app/core/routes/app_pages.dart';
 import 'package:murattel_qoraan_app/core/bindings/initial_binding.dart';
 import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 import 'package:murattel_qoraan_app/core/services/home_insights.dart';
+import 'package:murattel_qoraan_app/core/services/app_links.dart';
+import 'package:murattel_qoraan_app/screens/main_screen/controller/main_controller.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:murattel_qoraan_app/screens/dhikr_companion_screen/overlay/dhikr_overlay.dart';
 
@@ -42,6 +44,7 @@ void main() async {
   // lib/screens/main_screen/controller/main_controller.dart
 
   Get.put(ThemeController());
+  AppLinks.listen(() => Get.isRegistered<MainController>());
   runApp(const MyApp());
 }
 

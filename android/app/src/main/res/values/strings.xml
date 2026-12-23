@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_assistant">المساعد</string>
+    <string name="shortcut_mushaf">المصحف</string>
+    <string name="shortcut_azkar">الأذكار</string>
+    <string name="shortcut_prayer">مواقيت الصلاة</string>
+    <string name="widget_name">رفيق الذكر</string>
+    <string name="widget_description">ذكر على الشاشة الرئيسية</string>
+    <string name="widget_next">التالي</string>
+    <string-array name="widget_adhkar">
+        <item>سبحان الله وبحمده، سبحان الله العظيم</item>
+        <item>أستغفر الله وأتوب إليه</item>
+        <item>لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير</item>
+        <item>سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر</item>
+        <item>لا حول ولا قوة إلا بالله</item>
+        <item>اللهم صلِّ وسلم على نبينا محمد</item>
+    </string-array>
+</resources>

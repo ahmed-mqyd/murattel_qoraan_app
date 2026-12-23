@@ -1,3 +1,4 @@
+import 'package:murattel_qoraan_app/core/services/app_links.dart';
 import 'package:murattel_qoraan_app/core/services/dhikr_bubble_service.dart';
 import 'package:murattel_qoraan_app/core/services/spoken_reminder_service.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,12 @@ class MainController extends GetxController with WidgetsBindingObserver {
 
   /// آخر وقت ضغط زر الرجوع — لتتبع الضغطة المزدوجة للخروج من التطبيق
   DateTime? lastBackPressTime;
+
+  @override
+  void onReady() {
+    super.onReady();
+    AppLinks.openPending();
+  }
 
   @override
   void onInit() {
