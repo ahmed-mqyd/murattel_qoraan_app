@@ -66,8 +66,9 @@ class PrayerTimesController extends GetxController {
           await _storage.setDouble('cached_latitude', latitude);
           await _storage.setDouble('cached_longitude', longitude);
           final city = await LocationServices.getCityName(latitude, longitude);
-          if (city.isNotEmpty)
+          if (city.isNotEmpty) {
             await _storage.setString('cached_city_name', city);
+          }
         }
       }
 

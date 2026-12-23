@@ -153,7 +153,7 @@ class AzkarView extends GetView<AzkarController> {
                     const Expanded(
                       child: Center(
                         child: TextApp(
-                          text: "لا توجد أذكار متوفرة حالياً",
+                          text: 'لا توجد أذكار متوفرة حالياً',
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),

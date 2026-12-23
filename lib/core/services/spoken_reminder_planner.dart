@@ -70,8 +70,9 @@ class SpokenReminderPlanner {
           final at = base.add(Duration(minutes: minute));
           if (!at.isAfter(now)) continue;
           if (inQuiet(minute, quietStart, quietEnd)) continue;
-          if (adhanTimes.any((a) => (a.difference(at)).abs() < margin))
+          if (adhanTimes.any((a) => (a.difference(at)).abs() < margin)) {
             continue;
+          }
           final variant = type.variants[(dayOfYear + i) % type.variants.length];
           today.add(PlannedReminder(time: at, type: type, variant: variant));
         }

@@ -45,7 +45,7 @@ class AudioController extends GetxController {
       await session.configure(const AudioSessionConfiguration.music());
       await session.setActive(true);
     } catch (e) {
-      Get.log("Failed to configure AudioSession: $e");
+      Get.log('Failed to configure AudioSession: $e');
     }
   }
 
@@ -417,8 +417,9 @@ class AudioController extends GetxController {
     final bool isFullSurah = AudioController.isFullSurahReciter(reciterId);
     final targetIndex = isFullSurah ? 0 : index;
 
-    if (!isFullSurah && (targetIndex < 0 || targetIndex >= activeVerses.length))
+    if (!isFullSurah && (targetIndex < 0 || targetIndex >= activeVerses.length)) {
       return;
+    }
     try {
       isAudioLoading.value = true;
       await audioPlayer.seek(Duration.zero, index: targetIndex);

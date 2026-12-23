@@ -201,7 +201,7 @@ class SettingsView extends GetView<SettingsController> {
                 Icon(Icons.track_changes, color: primaryColor, size: 20.r),
                 SizedBox(width: 8.w),
                 TextApp(
-                  text: "الورد اليومي",
+                  text: 'الورد اليومي',
 
                   color: textColor,
                   fontSize: 15.sp,
@@ -214,13 +214,13 @@ class SettingsView extends GetView<SettingsController> {
           Obx(() {
             return ListTile(
               title: TextApp(
-                text: "هدف القراءة اليومي",
+                text: 'هدف القراءة اليومي',
                 color: textColor,
                 fontSize: 14.sp,
               ),
 
               subtitle: TextApp(
-                text: "${controller.dailyGoal.value} آية",
+                text: '${controller.dailyGoal.value} آية',
                 color: goldColor,
                 fontSize: 12.sp,
                 fontWeight: FontWeight.bold,
@@ -575,7 +575,7 @@ class SettingsView extends GetView<SettingsController> {
       builder: (BuildContext context) {
         return AlertDialog(
           title: TextApp(
-            text: "اختر هدف القراءة اليومي",
+            text: 'اختر هدف القراءة اليومي',
             fontWeight: FontWeight.bold,
             fontSize: 16.sp,
             textAlign: TextAlign.right,
@@ -585,7 +585,7 @@ class SettingsView extends GetView<SettingsController> {
               children: goals.map((goal) {
                 return ListTile(
                   title: TextApp(
-                    text: "$goal آية",
+                    text: '$goal آية',
                     fontSize: 14.sp,
                     textAlign: TextAlign.right,
                   ),

@@ -40,7 +40,7 @@ class PrayerTimesView extends GetView<PrayerTimesController> {
         elevation: 0,
         centerTitle: true,
         title: TextApp(
-          text: "مواقيت الصلاة",
+          text: 'مواقيت الصلاة',
           color: primaryColor,
           fontSize: 20.sp,
           fontWeight: FontWeight.bold,
@@ -97,7 +97,7 @@ class PrayerTimesView extends GetView<PrayerTimesController> {
                   children: [
                     TextApp(
                       text:
-                          "الصلاة القادمة: ${controller.nextPrayerName.value}",
+                          'الصلاة القادمة: ${controller.nextPrayerName.value}',
                       color: Colors.white,
                       fontSize: 18.sp,
                     ),
@@ -149,7 +149,7 @@ class PrayerTimesView extends GetView<PrayerTimesController> {
 
               SizedBox(height: 32.h),
               Text(
-                "قَالَ رَسُولُ اللَّهِ ﷺ: «أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ الصَّلاةُ عَلَى وَقْتِهَا»",
+                'قَالَ رَسُولُ اللَّهِ ﷺ: «أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ الصَّلاةُ عَلَى وَقْتِهَا»',
                 textAlign: TextAlign.center,
                 style: GoogleFonts.amiri(
                   textStyle: TextStyle(

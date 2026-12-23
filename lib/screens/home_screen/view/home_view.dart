@@ -231,7 +231,7 @@ class HomeScreen extends GetView<HomeController> {
               SizedBox(width: 10.w),
               Flexible(
                 child: TextApp(
-                  text: "مرتل القرأن",
+                  text: 'مرتل القرأن',
                   color: primaryColor,
                   fontSize: 20.sp,
                   fontWeight: FontWeight.bold,
@@ -878,7 +878,7 @@ class HomeScreen extends GetView<HomeController> {
           children: [
             Expanded(
               child: TextApp(
-                text: "تطبيق مرتل القرأن صدقة جارية عن أقمار عائلة المقيد",
+                text: 'تطبيق مرتل القرأن صدقة جارية عن أقمار عائلة المقيد',
                 color: primaryColor,
                 fontWeight: FontWeight.bold,
               ),
@@ -1008,9 +1008,9 @@ class HomeScreen extends GetView<HomeController> {
                                   ),
 
                                   TextApp(
-                                    text: moon['name']!.contains("حسن")
-                                        ? "حفظه الله وامده الله بتمام الصحة والعافية "
-                                        : "رحمه الله وأسكنه فسيح جناته",
+                                    text: moon['name']!.contains('حسن')
+                                        ? 'حفظه الله وامده الله بتمام الصحة والعافية '
+                                        : 'رحمه الله وأسكنه فسيح جناته',
                                     color: goldColor,
                                     fontSize: 12.sp,
                                     fontWeight: FontWeight.w500,
@@ -1123,8 +1123,8 @@ class HomeScreen extends GetView<HomeController> {
         'color': Colors.blueGrey,
       },
       {
-        'title': "حصن المسلم",
-        'desc': "الأذكار اليومية والتحصين",
+        'title': 'حصن المسلم',
+        'desc': 'الأذكار اليومية والتحصين',
         'icon': Icons.shield_moon_outlined,
         'color': goldColor,
       },
@@ -1154,7 +1154,7 @@ class HomeScreen extends GetView<HomeController> {
                 Get.find<MainController>().changePage(
                   0,
                 ); // Switch to Hifz view (index 0)
-              } else if (title == "حصن المسلم") {
+              } else if (title == 'حصن المسلم') {
                 Get.toNamed(Routes.azkarLibrary);
               } else if (title == 'آية اليوم') {
                 Get.toNamed(Routes.dailyAyah);
