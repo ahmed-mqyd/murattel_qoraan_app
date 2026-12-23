@@ -71,5 +71,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-     implementation("com.google.android.material:material:1.14.0")
+    implementation("com.google.android.material:material:1.14.0")
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
 }

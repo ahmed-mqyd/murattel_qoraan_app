@@ -2,6 +2,11 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // Tesseract (التعرّف على صفحة المصحف)
+        maven {
+            url = uri("https://jitpack.io")
+            content { includeGroupByRegex("cz\\.adaptech.*") }
+        }
     }
 }
 

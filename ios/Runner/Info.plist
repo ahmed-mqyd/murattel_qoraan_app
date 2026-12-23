@@ -70,6 +70,8 @@
 	<string>يحتاج التطبيق إلى الوصول لموقعك الحالي لحساب اتجاه القبلة والمسافة الدقيقة إلى الكعبة المشرفة.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>يحتاج التطبيق إلى الوصول لموقعك الحالي لحساب اتجاه القبلة والمسافة الدقيقة إلى الكعبة المشرفة.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>لتصوير صفحة من مصحفك والتعرّف على رقمها على جهازك</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>يحتاج التطبيق للوصول إلى الميكروفون لتسجيل وتسميع الآيات القرآنية وتقييمها بالذكاء الاصطناعي.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

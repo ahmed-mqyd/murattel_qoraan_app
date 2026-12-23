@@ -31,6 +31,16 @@ public class MainActivity extends AudioServiceFragmentActivity {
         super.configureFlutterEngine(flutterEngine);
         links = new MethodChannel(
                 flutterEngine.getDartExecutor().getBinaryMessenger(), "murattel/links");
+        new MethodChannel(
+                flutterEngine.getDartExecutor().getBinaryMessenger(), "murattel/ocr")
+                .setMethodCallHandler((call, result) -> {
+                    String path = call.argument("path");
+                    if (call.method.equals("recognize") && path != null) {
+                        PageOcr.recognize(this, path, result);
+                    } else {
+                        result.notImplemented();
+                    }
+                });
         links.setMethodCallHandler((call, result) -> {
             if (call.method.equals("take")) {
                 result.success(pendingLink);

@@ -1,11 +1,14 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:murattel_qoraan_app/core/controllers/audio_controller.dart';
 import 'package:murattel_qoraan_app/core/data/azkar_library_data.dart';
 import 'package:murattel_qoraan_app/core/services/mushaf_pages.dart';
+import 'package:murattel_qoraan_app/core/services/page_matcher.dart';
 
 /// تلاوة صفحة أو عدة صفحات من المصحف بالقارئ المختار.
 class PageRecitationController extends GetxController {
@@ -19,6 +22,10 @@ class PageRecitationController extends GetxController {
   final gapSeconds = 0.obs;
   final isLoading = false.obs;
   final failed = false.obs;
+  final scanning = false.obs;
+
+  static const MethodChannel _ocr = MethodChannel('murattel/ocr');
+  PageMatcher? _matcher;
 
   List<dynamic>? _surahs;
 
@@ -35,10 +42,45 @@ class PageRecitationController extends GetxController {
     if (fromPage.value > toPage.value) fromPage.value = toPage.value;
   }
 
+  Future<List<dynamic>> _quran() async => _surahs ??=
+      jsonDecode(await rootBundle.loadString('assets/quran.json'))
+          as List<dynamic>;
+
+  /// يصوّر صفحة من المصحف الورقي ويتعرّف على رقمها **على الجهاز**. تُحذف
+  /// الصورة بعد القراءة ولا تُرسل إلى أي خادم. يعيد null إن أُلغي التصوير.
+  Future<({int page, String surah})?> scanPage() async {
+    final photo = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      maxWidth: 1600,
+      imageQuality: 92,
+    );
+    if (photo == null) return null;
+    scanning.value = true;
+    try {
+      final text = await _ocr.invokeMethod<String>('recognize', {
+        'path': photo.path,
+      });
+      final surahs = await _quran();
+      _matcher ??= PageMatcher(surahs);
+      final match = _matcher!.match(text ?? '');
+      if (match == null) {
+        throw const FormatException('no page matched');
+      }
+      final first = ayahsInPageRange(surahs, match.page, match.page).first;
+      return (
+        page: match.page,
+        surah: surahs[first.surahId - 1]['name'] as String,
+      );
+    } finally {
+      scanning.value = false;
+      try {
+        await File(photo.path).delete();
+      } catch (_) {}
+    }
+  }
+
   Future<List<AyahRef>> _ayahs() async {
-    _surahs ??=
-        jsonDecode(await rootBundle.loadString('assets/quran.json'))
-            as List<dynamic>;
+    await _quran();
     return ayahsInPageRange(_surahs!, fromPage.value, toPage.value);
   }
 

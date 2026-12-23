@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import 'package:murattel_qoraan_app/core/controllers/audio_controller.dart';
+import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
+import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
 import 'package:murattel_qoraan_app/core/services/mushaf_pages.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
@@ -43,6 +45,35 @@ class PageRecitationView extends GetView<PageRecitationController> {
                 'بصوت القارئ المختار في الإعدادات وتابع بعينك.',
             color: c.textColor.withValues(alpha: 0.75),
             fontSize: 13.sp,
+          ),
+          SizedBox(height: 12.h),
+          Obx(
+            () => FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primaryContainerLight,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: controller.scanning.value ? null : _scan,
+              icon: controller.scanning.value
+                  ? SizedBox.square(
+                      dimension: 18.r,
+                      child: const CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.photo_camera_outlined),
+              label: Text(
+                controller.scanning.value
+                    ? 'جاري التعرّف...'
+                    : 'صوّر الصفحة للتعرّف عليها',
+              ),
+            ),
+          ),
+          SizedBox(height: 6.h),
+          TextApp(
+            text:
+                'اجعل الصفحة كاملة ومستوية في إضاءة جيدة. التعرّف على جهازك ولا '
+                'تُرسل الصورة.',
+            color: c.textColor.withValues(alpha: 0.55),
+            fontSize: 11.sp,
           ),
           SizedBox(height: 16.h),
           Obx(
@@ -158,6 +189,50 @@ class PageRecitationView extends GetView<PageRecitationController> {
         ],
       ),
     );
+  }
+
+  Future<void> _scan() async {
+    try {
+      final found = await controller.scanPage();
+      if (found == null) return;
+      // لا يُعتمد التعرّف دون تأكيد المستخدم
+      final choice = await Get.dialog<String>(
+        AlertDialog(
+          title: Text('صفحة ${found.page}'),
+          content: Text('تبدأ في ${found.surah}. هل هي صفحتك؟'),
+          actions: [
+            TextButton(onPressed: Get.back, child: const Text('لا')),
+            TextButton(
+              onPressed: () => Get.back(result: 'listen'),
+              child: const Text('استمع إليها'),
+            ),
+            TextButton(
+              onPressed: () => Get.back(result: 'open'),
+              child: const Text('افتح المصحف'),
+            ),
+          ],
+        ),
+      );
+      if (choice == null) return;
+      controller.setFrom(found.page);
+      controller.setTo(found.page);
+      if (choice == 'listen') {
+        await controller.play();
+      } else {
+        await Get.toNamed(Routes.mushafReader, arguments: found.page);
+      }
+    } on FormatException {
+      Get.snackbar(
+        'مرتل القرآن',
+        'لم أتعرّف على الصفحة. أعد التصوير بإضاءة أفضل أو اكتب رقمها.',
+      );
+    } catch (e) {
+      debugPrint('PageRecitation: فشل التصوير: $e');
+      Get.snackbar(
+        'مرتل القرآن',
+        'تعذر التصوير. تأكد من إذن الكاميرا أو اكتب رقم الصفحة.',
+      );
+    }
   }
 }
 
