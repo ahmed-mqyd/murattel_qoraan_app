@@ -11,7 +11,7 @@ class AppLinks {
   /// لا يُفتح إلا ما في هذه القائمة: الرابط قد يأتي من خارج التطبيق.
   static const _allowed = {
     Routes.assistant,
-    Routes.mushafPage,
+    Routes.mushafReader,
     Routes.azkarLibrary,
     Routes.prayerTimes,
     Routes.dhikrCompanion,

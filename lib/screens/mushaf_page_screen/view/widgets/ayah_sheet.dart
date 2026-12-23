@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:murattel_qoraan_app/core/services/explanation_speech.dart';
 import 'package:murattel_qoraan_app/core/services/mushaf_page_layout.dart';
 import 'package:murattel_qoraan_app/core/services/tafsir_service.dart';
 import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
@@ -29,6 +30,12 @@ class _AyahSheetState extends State<AyahSheet> {
   String get _surah => controller.surahName(ayah.surahId);
 
   double get _scale => controller.zoom.value.clamp(1.0, 1.6);
+
+  @override
+  void dispose() {
+    ExplanationSpeech.stop();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -185,6 +192,31 @@ class _AyahSheetState extends State<AyahSheet> {
     );
   }
 
+  /// زر «استمع للشرح» أعلى بطاقة النص.
+  Widget _listen(
+    MushafColors colors,
+    String key,
+    String text,
+    String language,
+  ) => Align(
+    alignment: Alignment.centerRight,
+    child: Obx(() {
+      final active = ExplanationSpeech.speaking.value == key;
+      return TextButton.icon(
+        onPressed: () =>
+            ExplanationSpeech.toggle(key, text, language: language),
+        icon: Icon(
+          active ? Icons.stop_circle : Icons.volume_up_rounded,
+          color: colors.accent,
+        ),
+        label: Text(
+          active ? 'إيقاف' : 'استمع للشرح',
+          style: TextStyle(color: colors.accent),
+        ),
+      );
+    }),
+  );
+
   Widget _textCard(MushafColors colors, Widget child) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
     children: [
@@ -202,11 +234,17 @@ class _AyahSheetState extends State<AyahSheet> {
 
   Widget _translationTab(MushafColors colors) => _textCard(
     colors,
-    Text(
-      controller.translationOf(ayah),
-      textDirection: TextDirection.ltr,
-      textScaler: TextScaler.linear(_scale),
-      style: TextStyle(fontSize: 16, height: 1.7, color: colors.ink),
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _listen(colors, 'en', controller.translationOf(ayah), 'en-US'),
+        Text(
+          controller.translationOf(ayah),
+          textDirection: TextDirection.ltr,
+          textScaler: TextScaler.linear(_scale),
+          style: TextStyle(fontSize: 16, height: 1.7, color: colors.ink),
+        ),
+      ],
     ),
   );
 
@@ -227,17 +265,24 @@ class _AyahSheetState extends State<AyahSheet> {
           }),
         );
       }
+      final tafsir = texts[ayah.ayah - 1];
       return _textCard(
         colors,
-        Text(
-          texts[ayah.ayah - 1],
-          textDirection: TextDirection.rtl,
-          textScaler: TextScaler.linear(_scale),
-          style: GoogleFonts.amiri(
-            fontSize: 18,
-            height: 1.95,
-            color: colors.ink,
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _listen(colors, 'ar', tafsir, 'ar-SA'),
+            Text(
+              tafsir,
+              textDirection: TextDirection.rtl,
+              textScaler: TextScaler.linear(_scale),
+              style: GoogleFonts.amiri(
+                fontSize: 18,
+                height: 1.95,
+                color: colors.ink,
+              ),
+            ),
+          ],
         ),
       );
     },

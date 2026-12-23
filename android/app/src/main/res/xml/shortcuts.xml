@@ -18,7 +18,7 @@
         android:shortcutShortLabel="@string/shortcut_mushaf">
         <intent
             android:action="android.intent.action.VIEW"
-            android:data="murattel:///mushaf-page"
+            android:data="murattel:///mushaf-reader"
             android:targetClass="com.murattel.quraan.murattel_qoraan_app.MainActivity"
             android:targetPackage="com.murattel.quraan.murattel_qoraan_app" />
     </shortcut>

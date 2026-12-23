@@ -5,7 +5,7 @@ import 'package:murattel_qoraan_app/core/services/app_links.dart';
 void main() {
   test('روابط الاختصارات والويدجت تفتح شاشاتها', () {
     expect(AppLinks.routeFor('murattel:///assistant'), Routes.assistant);
-    expect(AppLinks.routeFor('murattel:///mushaf-page'), Routes.mushafPage);
+    expect(AppLinks.routeFor('murattel:///mushaf-reader'), Routes.mushafReader);
     expect(
       AppLinks.routeFor('murattel:///dhikr-companion'),
       Routes.dhikrCompanion,
