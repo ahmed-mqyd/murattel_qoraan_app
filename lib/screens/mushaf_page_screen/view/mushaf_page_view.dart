@@ -219,8 +219,13 @@ class _PageTextState extends State<_PageText> {
     super.dispose();
   }
 
-  TextStyle _style(double size) =>
-      GoogleFonts.amiri(fontSize: size, height: 1.9, color: widget.ink);
+  TextStyle _style(double size) => GoogleFonts.amiri(
+    fontSize: size,
+    height: 1.9,
+    letterSpacing: 0,
+    wordSpacing: 0,
+    color: widget.ink,
+  );
 
   double _bannerHeight(double size) => size * 2.2;
 
@@ -228,6 +233,8 @@ class _PageTextState extends State<_PageText> {
 
   /// بحث ثنائي عن أكبر حجم خط يتسع له الإطار.
   double _fit(Size box, TextScaler scaler) {
+    // القياس بنفس النمط المرسوم: نص Text يرث خصائص من النمط الافتراضي
+    final base = DefaultTextStyle.of(context).style;
     var low = 8.0, high = 34.0;
     for (var i = 0; i < 8; i++) {
       final size = (low + high) / 2;
@@ -239,7 +246,7 @@ class _PageTextState extends State<_PageText> {
           block.ayahs.map(_ayahText).join(),
         ]) {
           final painter = TextPainter(
-            text: TextSpan(text: text, style: _style(size)),
+            text: TextSpan(text: text, style: base.merge(_style(size))),
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.justify,
             textScaler: scaler,
@@ -262,7 +269,16 @@ class _PageTextState extends State<_PageText> {
         // حجم الخط محسوب ليملأ الصفحة، فلا يُضاعَف بإعداد النظام
         const scaler = TextScaler.noScaling;
         final size = _fit(box.biggest, scaler);
-        return Obx(() => _content(context, size, controller.playingAyah));
+        // ضمان: لو زاد النص عن القياس تُصغَّر الصفحة كلها ولا تفيض
+        return Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: box.maxWidth,
+              child: Obx(() => _content(context, size, controller.playingAyah)),
+            ),
+          ),
+        );
       },
     ),
   );
@@ -273,7 +289,7 @@ class _PageTextState extends State<_PageText> {
     }
     _recognizers.clear();
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final block in widget.page.blocks) ...[

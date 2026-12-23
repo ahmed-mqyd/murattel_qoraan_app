@@ -18,11 +18,32 @@ class QuranIndex {
         as List<dynamic>,
   );
 
-  /// هيكل الكلمة بلا تشكيل ولا ألِفات، فيتطابق الرسم العثماني مع الإملائي
-  /// (ٱلصَّلَوٰةِ = الصلاة، ٱلْخَٰشِعِينَ = الخاشعين).
-  static String skeleton(String input) => AssistantParser.normalize(
-    input.replaceAll('و\u0670', 'ا').replaceAll('ى\u0670', 'ي'),
-  ).replaceAll('ا', '');
+  /// هيكل للمقارنة يتجاهل ما يختلف بين الإملاء المعتاد والرسم العثماني:
+  /// التشكيل، والألِفات والهمزات، والمسافات («يَٰمُوسَىٰ» = يا موسى)، وتكرار
+  /// الحرف («ٱلَّيْلِ» = الليل، «ٱلنَّبِيِّۦنَ» = النبيين).
+  static String skeleton(String input) {
+    final s = input
+        // ياء صغيرة في وسط الكلمة (إِبْرَٰهِۦمَ) هي ياء في الإملاء
+        .replaceAll(RegExp('\u06E6(?=[\u064B-\u0652]*[\u0621-\u064A])'), 'ي')
+        // همزة فوق نبرة أو واو تُكتب في الإملاء ئ أو ؤ
+        .replaceAll(RegExp('[ىيو]\u0654'), '')
+        .replaceAll('و\u0670', 'ا')
+        .replaceAll('ى\u0670', 'ي')
+        .replaceAll(RegExp('[ءؤئ]'), '');
+    return AssistantParser.normalize(s)
+        .replaceAll(RegExp(r'[ا\s]'), '')
+        .replaceAllMapped(RegExp(r'(.)\1+'), (m) => m[1]!);
+  }
+
+  /// هل يطابق اسم السورة المشكول ما كتبه المستخدم (بلا تشكيل، مع «سورة»
+  /// أو دونها)؟
+  static bool matchesSurahName(String name, String query) {
+    final needle = AssistantParser.normalize(
+      query,
+    ).replaceFirst(RegExp(r'^سوره\s*'), '');
+    return needle.isNotEmpty &&
+        AssistantParser.normalize(name).contains(needle);
+  }
 
   List<AyahHit> search(String query, {int limit = 50}) {
     final needle = skeleton(query);

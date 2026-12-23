@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:murattel_qoraan_app/core/services/assistant_parser.dart';
+import 'package:murattel_qoraan_app/core/services/quran_index.dart';
 
 class MushafController extends GetxController {
   final searchQuery = ''.obs;
@@ -939,11 +941,15 @@ class MushafController extends GetxController {
     if (query.isEmpty) {
       return surahs;
     }
+    // أرقام عربية أو لاتينية
+    final number = AssistantParser.normalize(query);
     return surahs.where((surah) {
       final name = surah['name'] as String;
       final id = surah['id'].toString();
       final page = surah['page'].toString();
-      return name.contains(query) || id == query || page == query;
+      return QuranIndex.matchesSurahName(name, query) ||
+          id == number ||
+          page == number;
     }).toList();
   }
 }
