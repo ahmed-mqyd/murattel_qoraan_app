@@ -20,7 +20,7 @@ class SpokenRemindersController extends GetxController {
   final enabled = <String, bool>{}.obs;
   final quietStart = (22 * 60).obs;
   final quietEnd = (5 * 60).obs;
-  final maxPerDay = 0.obs;
+  final maxPerDay = 3.obs;
 
   @override
   void onInit() {

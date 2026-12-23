@@ -29,8 +29,8 @@ class SpokenReminderService {
     await _storage.setInt(_quietEndKey, end);
   }
 
-  /// أقصى عدد تذكيرات في اليوم (٠ = بلا حد).
-  int get maxPerDay => _storage.getInt('spoken_max_per_day') ?? 0;
+  /// أقصى عدد تذكيرات في اليوم (٠ = بلا حد). الافتراضي ثلاثة حتى لا تُزعج.
+  int get maxPerDay => _storage.getInt('spoken_max_per_day') ?? 3;
 
   Future<void> setMaxPerDay(int value) =>
       _storage.setInt('spoken_max_per_day', value);
@@ -63,6 +63,8 @@ class SpokenReminderService {
       quietEnd: quietEnd,
       adhanTimes: adhan,
       maxPerDay: maxPerDay,
+      // لا يتتابع تذكيران في أقل من ساعتين
+      minGapMinutes: 120,
     );
     await NotificationServices.scheduleSpoken(planned);
   }

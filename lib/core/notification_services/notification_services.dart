@@ -122,6 +122,10 @@ class NotificationServices {
         Get.offAllNamed(Routes.home);
       } else if (payload == 'spoken') {
         Get.toNamed(Routes.dhikrCompanion);
+      } else if (payload == 'hifz') {
+        Get.toNamed(Routes.hifzReview);
+      } else if (payload == 'daily_ayah') {
+        Get.toNamed(Routes.dailyAyah);
       }
     }
   }
@@ -138,6 +142,21 @@ class NotificationServices {
         await _notificationsPlugin.cancel(id: notifId);
       }
 
+      // قنوات الإصدارات السابقة كانت تنبثق فوق الشاشة
+      final android = _notificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      for (final id in const [
+        'azkar_channel',
+        'reminders_channel',
+        'khatmah_channel',
+        'hifz_daily_channel',
+        'daily_ayah_channel',
+      ]) {
+        await android?.deleteNotificationChannel(channelId: id);
+      }
+
       // 1. إشعارات الأذكار
       await _scheduleAzkarNotifications();
 
@@ -152,10 +171,10 @@ class NotificationServices {
   static Future<void> _scheduleAzkarNotifications() async {
     const AndroidNotificationDetails androidMorning =
         AndroidNotificationDetails(
-          'azkar_channel',
+          'azkar_channel_v2',
           'الأذكار',
-          importance: Importance.max,
-          priority: Priority.high,
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
         );
     const NotificationDetails platformMorning = NotificationDetails(
       android: androidMorning,
@@ -188,10 +207,10 @@ class NotificationServices {
     final random = Random();
     const AndroidNotificationDetails androidReminder =
         AndroidNotificationDetails(
-          'reminders_channel',
+          'reminders_channel_v2',
           'التذكير بالورد',
-          importance: Importance.max,
-          priority: Priority.high,
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
         );
     const NotificationDetails platformReminder = NotificationDetails(
       android: androidReminder,
@@ -204,21 +223,25 @@ class NotificationServices {
       'وردك اليومي ينتظرك ✨',
     ];
 
+    // تذكير واحد ظهراً من الغد. يُعاد بناؤها عند كل فتح، فلا تصل إلا لمن
+    // غاب يوماً أو أكثر، ولا تأتي ليلاً.
+    final now = tz.TZDateTime.now(tz.local);
     for (int day = 0; day < 7; day++) {
-      final scheduledDateTime = DateTime.now().add(
-        Duration(days: day, hours: 4 + random.nextInt(8)),
+      await _notificationsPlugin.zonedSchedule(
+        id: _NotificationIds.reminderBase + day,
+        title: titles[random.nextInt(3)],
+        body: msgs[random.nextInt(3)],
+        scheduledDate: tz.TZDateTime(
+          tz.local,
+          now.year,
+          now.month,
+          now.day + day + 1,
+          13,
+        ),
+        notificationDetails: platformReminder,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: 'reminder',
       );
-      if (scheduledDateTime.isAfter(DateTime.now())) {
-        await _notificationsPlugin.zonedSchedule(
-          id: _NotificationIds.reminderBase + day,
-          title: titles[random.nextInt(3)],
-          body: msgs[random.nextInt(3)],
-          scheduledDate: tz.TZDateTime.from(scheduledDateTime, tz.local),
-          notificationDetails: platformReminder,
-          androidScheduleMode: _scheduleMode,
-          payload: 'reminder',
-        );
-      }
     }
   }
 
@@ -233,10 +256,10 @@ class NotificationServices {
 
       const AndroidNotificationDetails androidDetails =
           AndroidNotificationDetails(
-            'khatmah_channel',
+            'khatmah_channel_v2',
             'مخطط الختمة',
-            importance: Importance.high,
-            priority: Priority.high,
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
           );
       const DarwinNotificationDetails iosDetails = DarwinNotificationDetails();
       const NotificationDetails platformDetails = NotificationDetails(
@@ -519,10 +542,10 @@ class NotificationServices {
       await _notificationsPlugin.cancel(id: _NotificationIds.hifzDaily);
       const details = NotificationDetails(
         android: AndroidNotificationDetails(
-          'hifz_daily_channel',
+          'hifz_daily_channel_v2',
           'ورد الحفظ اليومي',
-          importance: Importance.high,
-          priority: Priority.high,
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
         ),
       );
       await _notificationsPlugin.zonedSchedule(
@@ -547,10 +570,10 @@ class NotificationServices {
       await _notificationsPlugin.cancel(id: _NotificationIds.dailyAyah);
       const details = NotificationDetails(
         android: AndroidNotificationDetails(
-          'daily_ayah_channel',
+          'daily_ayah_channel_v2',
           'آية اليوم',
-          importance: Importance.high,
-          priority: Priority.high,
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
         ),
       );
       await _notificationsPlugin.zonedSchedule(

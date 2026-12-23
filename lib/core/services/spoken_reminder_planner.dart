@@ -35,6 +35,20 @@ class SpokenReminderPlanner {
     return [for (var i = 0; i < limit; i++) day[i * day.length ~/ limit]];
   }
 
+  /// يحذف ما يأتي قبل مرور [minutes] على التذكير الذي قبله.
+  static List<PlannedReminder> _spaced(List<PlannedReminder> day, int minutes) {
+    if (minutes <= 0) return day;
+    day.sort((a, b) => a.time.compareTo(b.time));
+    final out = <PlannedReminder>[];
+    for (final r in day) {
+      if (out.isEmpty ||
+          r.time.difference(out.last.time).inMinutes >= minutes) {
+        out.add(r);
+      }
+    }
+    return out;
+  }
+
   static List<PlannedReminder> plan({
     required DateTime now,
     required Set<String> enabledKeys,
@@ -46,6 +60,7 @@ class SpokenReminderPlanner {
     int adhanMarginMinutes = 15,
     List<SpokenType>? types,
     int maxPerDay = 0,
+    int minGapMinutes = 0,
   }) {
     final all = types ?? kSpokenTypes;
     final result = <PlannedReminder>[];
@@ -77,7 +92,7 @@ class SpokenReminderPlanner {
           today.add(PlannedReminder(time: at, type: type, variant: variant));
         }
       }
-      result.addAll(_spread(today, maxPerDay));
+      result.addAll(_spread(_spaced(today, minGapMinutes), maxPerDay));
     }
     result.sort((a, b) => a.time.compareTo(b.time));
     return result.length > maxCount ? result.sublist(0, maxCount) : result;
