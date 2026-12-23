@@ -30,6 +30,7 @@ enum AssistantAction {
   biggerFont,
   smallerFont,
   deleteDownload,
+  progress,
 }
 
 class AssistantCommand {
@@ -225,6 +226,10 @@ class AssistantParser {
             corrected: corrected,
           ),
       ];
+    }
+
+    if (phrase('كم حفظت') || phrase('ما سلسلتي') || phrase('تقدمي')) {
+      return const [AssistantCommand(AssistantAction.progress)];
     }
 
     AssistantAction? action;

@@ -55,6 +55,9 @@ class HifzPracticeController extends GetxController {
     dailyEnabled.value = _storage.getBool('hifz_daily_enabled') ?? false;
     dailyMinutes.value = _storage.getInt('hifz_daily_minutes') ?? 6 * 60;
     reloadProgress();
+    // سورة طلبها المساعد تُختار في الاختبار
+    final surahId = Get.arguments;
+    if (surahId is int) quizSurah.value = surahId;
     streak.value = StreakService(_storage).current;
   }
 
@@ -75,7 +78,7 @@ class HifzPracticeController extends GetxController {
     studentName: name,
   );
 
-  // ───────────── الخطة اليومية ─────────────
+  // ───────────── جدولة التذكير اليومي ─────────────
 
   Future<void> setDaily(bool enabled) async {
     dailyEnabled.value = enabled;
@@ -105,7 +108,11 @@ class HifzPracticeController extends GetxController {
   /// السور المتاحة للاختبار: ما فيه مقاطع محفوظة، وإلا كل السور.
   List<int> get quizSurahChoices {
     final ids = progress.map((p) => p.surahId).toList();
-    return ids.isEmpty ? [for (final s in SurahMetas.all) s.id] : ids;
+    if (ids.isEmpty) return [for (final s in SurahMetas.all) s.id];
+    // السورة المطلوبة تظهر ولو لم تُضف إلى المراجعة بعد
+    final requested = Get.arguments;
+    if (requested is int && !ids.contains(requested)) ids.add(requested);
+    return ids;
   }
 
   Future<void> startQuiz(int surahId) async {

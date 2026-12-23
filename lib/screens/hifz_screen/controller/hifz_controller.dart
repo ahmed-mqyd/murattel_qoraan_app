@@ -2,11 +2,9 @@ import 'package:murattel_qoraan_app/core/services/recitation_evaluator.dart';
 import 'package:murattel_qoraan_app/core/services/streak_service.dart';
 
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:http/http.dart' as http;
 import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
@@ -15,6 +13,7 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../../../core/models/surah_meta.dart';
 import '../../home_screen/controller/home_controller.dart';
 import '../../suluk_screen/controller/suluk_controller.dart';
+import 'package:murattel_qoraan_app/core/services/quran_text_service.dart';
 
 class HifzController extends GetxController {
   // حالات الشاشة
@@ -372,38 +371,9 @@ class HifzController extends GetxController {
 
   Future<List<String>> _fetchTargetDisplayWords() async {
     final surahId = _currentSurahId();
-    final prefs = Get.find<AppStorage>();
-    final cacheKey = 'hifz_surah_text_simple_$surahId';
-
-    List<String>? ayahTexts;
-    final cached = prefs.getString(cacheKey);
-    if (cached != null) {
-      try {
-        ayahTexts = List<String>.from(jsonDecode(cached));
-      } catch (_) {
-        ayahTexts = null;
-      }
-    }
-
-    if (ayahTexts == null) {
-      final url = Uri.parse(
-        'https://api.alquran.cloud/v1/surah/$surahId/quran-simple',
-      );
-      final response = await http.get(url).timeout(const Duration(seconds: 20));
-      if (response.statusCode != 200) {
-        throw Exception('Failed to load Quranic text: ${response.statusCode}');
-      }
-      final data = jsonDecode(utf8.decode(response.bodyBytes));
-      final ayahs = data['data']['ayahs'] as List;
-      ayahTexts = ayahs.map((a) => a['text'] as String).toList();
-
-      // الـ API يدمج البسملة داخل نص الآية الأولى لكل سورة (عدا الفاتحة حيث
-      // هي الآية الأولى نفسها، والتوبة بلا بسملة) — نحذفها كي لا تُحسب خطأً
-      if (surahId != 1 && ayahTexts.isNotEmpty) {
-        ayahTexts[0] = _stripLeadingBasmala(ayahTexts[0]);
-      }
-      await prefs.setString(cacheKey, jsonEncode(ayahTexts));
-    }
+    final ayahTexts = await QuranTextService(
+      Get.find<AppStorage>(),
+    ).surahAyahs(surahId);
 
     final int start = startAyah.value.clamp(1, ayahTexts.length).toInt();
     final int end = endAyah.value.clamp(start, ayahTexts.length).toInt();
@@ -423,16 +393,6 @@ class HifzController extends GetxController {
       }
     }
     return words;
-  }
-
-  String _stripLeadingBasmala(String text) {
-    final words = text.trim().split(RegExp(r'\s+'));
-    if (words.length < 5) return text;
-    final head = words.take(4).map(RecitationEvaluator.normalize).join(' ');
-    if (head == 'بسم الله الرحمن الرحيم') {
-      return words.sublist(4).join(' ');
-    }
-    return text;
   }
 
   List<String> _buildLocalTips(RecitationResult evaluation) {

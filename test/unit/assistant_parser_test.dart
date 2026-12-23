@@ -118,6 +118,10 @@ void main() {
     expect(actions('سورة زززز'), isEmpty);
   });
 
+  test('سؤال التقدّم', () {
+    expect(actions('كم حفظت؟'), [AssistantAction.progress]);
+  });
+
   test('ما لا يُفهم لا يُخمَّن', () {
     for (final s in ['', '   ', 'كيف الطقس', 'هل يجوز كذا', '١٢٣']) {
       expect(actions(s), isEmpty, reason: s);

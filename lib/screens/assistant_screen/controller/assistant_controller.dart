@@ -7,6 +7,9 @@ import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
 import 'package:murattel_qoraan_app/core/models/surah_meta.dart';
 import 'package:murattel_qoraan_app/core/services/assistant_parser.dart';
 import 'package:murattel_qoraan_app/core/services/audio_download_service.dart';
+import 'package:murattel_qoraan_app/core/services/hifz_progress.dart';
+import 'package:murattel_qoraan_app/core/services/hifz_review_service.dart';
+import 'package:murattel_qoraan_app/core/services/streak_service.dart';
 import 'package:murattel_qoraan_app/core/services/quran_index.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
@@ -112,7 +115,7 @@ class AssistantController extends GetxController {
           'أحمّل سورة $name (يستهلك من بيانات الإنترنت)',
         AssistantAction.deleteDownload =>
           'أحذف من الجهاز سورة $name بصوت ${_reciterOf(c).arabicName}',
-        AssistantAction.practice => 'أفتح تدريب الحفظ',
+        AssistantAction.practice => 'أفتح تدريب الحفظ على سورة $name',
         _ => '',
       });
     }
@@ -202,6 +205,12 @@ class AssistantController extends GetxController {
     switch (command.action) {
       case AssistantAction.deleteDownload:
         await _delete(command);
+      case AssistantAction.progress:
+        final prefs = Get.find<AppStorage>();
+        final ayahs = HifzProgress.totalAyahs(HifzReviewService(prefs).load());
+        message.value =
+            'آيات في مراجعة حفظك: $ayahs، وسلسلة أيامك: '
+            '${StreakService(prefs).current}.';
       case AssistantAction.searchQuran:
         results.assignAll((await _quran()).search(command.query!));
         message.value = results.isEmpty
@@ -255,7 +264,11 @@ class AssistantController extends GetxController {
     final surah = first.surah;
     if (await _executeOther(first)) return;
 
-    if (surah == null || first.action == AssistantAction.practice) {
+    if (surah != null && first.action == AssistantAction.practice) {
+      await Get.toNamed(Routes.hifzPractice, arguments: surah.id);
+      return;
+    }
+    if (surah == null) {
       final (route, argument) = _screens[first.action]!;
       await Get.toNamed(route, arguments: argument);
       return;
