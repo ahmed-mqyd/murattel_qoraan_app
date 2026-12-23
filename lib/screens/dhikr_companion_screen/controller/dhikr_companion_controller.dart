@@ -48,6 +48,15 @@ class DhikrCompanionController extends GetxController {
     final current = item.value;
     final path = current == null ? null : DhikrCompanion.assetFor(current);
     if (current == null || path == null) return;
+    // لا نقطع تلاوة أو صوتاً يعمل الآن
+    if (_audio.isPlaying.value && !isOwner) {
+      Get.snackbar(
+        'رفيق الذكر',
+        'هناك تلاوة تعمل الآن. أوقفها ثم استمع إلى الذكر.',
+        snackPosition: SnackPosition.TOP,
+      );
+      return;
+    }
     await _play(current.title, path);
   }
 

@@ -28,6 +28,13 @@ class SpokenReminderPlanner {
     return minuteOfDay >= quietStart || minuteOfDay < quietEnd;
   }
 
+  /// يقتصر على [limit] تذكيرات موزعة على اليوم (٠ = الكل).
+  static List<PlannedReminder> _spread(List<PlannedReminder> day, int limit) {
+    if (limit <= 0 || day.length <= limit) return day;
+    day.sort((a, b) => a.time.compareTo(b.time));
+    return [for (var i = 0; i < limit; i++) day[i * day.length ~/ limit]];
+  }
+
   static List<PlannedReminder> plan({
     required DateTime now,
     required Set<String> enabledKeys,
@@ -38,6 +45,7 @@ class SpokenReminderPlanner {
     int maxCount = 15,
     int adhanMarginMinutes = 15,
     List<SpokenType>? types,
+    int maxPerDay = 0,
   }) {
     final all = types ?? kSpokenTypes;
     final result = <PlannedReminder>[];
@@ -51,6 +59,7 @@ class SpokenReminderPlanner {
       ).add(Duration(days: d));
       final dayOfYear = base.difference(DateTime(base.year)).inDays;
       final isFriday = base.weekday == DateTime.friday;
+      final today = <PlannedReminder>[];
 
       for (final type in all) {
         if (!enabledKeys.contains(type.key)) continue;
@@ -64,9 +73,10 @@ class SpokenReminderPlanner {
           if (adhanTimes.any((a) => (a.difference(at)).abs() < margin))
             continue;
           final variant = type.variants[(dayOfYear + i) % type.variants.length];
-          result.add(PlannedReminder(time: at, type: type, variant: variant));
+          today.add(PlannedReminder(time: at, type: type, variant: variant));
         }
       }
+      result.addAll(_spread(today, maxPerDay));
     }
     result.sort((a, b) => a.time.compareTo(b.time));
     return result.length > maxCount ? result.sublist(0, maxCount) : result;

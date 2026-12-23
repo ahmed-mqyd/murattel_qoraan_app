@@ -29,6 +29,12 @@ class SpokenReminderService {
     await _storage.setInt(_quietEndKey, end);
   }
 
+  /// أقصى عدد تذكيرات في اليوم (٠ = بلا حد).
+  int get maxPerDay => _storage.getInt('spoken_max_per_day') ?? 0;
+
+  Future<void> setMaxPerDay(int value) =>
+      _storage.setInt('spoken_max_per_day', value);
+
   Set<String> get enabledKeys => {
     for (final t in kSpokenTypes)
       if (isEnabled(t.key)) t.key,
@@ -56,6 +62,7 @@ class SpokenReminderService {
       quietStart: quietStart,
       quietEnd: quietEnd,
       adhanTimes: adhan,
+      maxPerDay: maxPerDay,
     );
     await NotificationServices.scheduleSpoken(planned);
   }

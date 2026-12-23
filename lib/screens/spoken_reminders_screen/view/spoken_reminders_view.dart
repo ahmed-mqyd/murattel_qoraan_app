@@ -142,6 +142,32 @@ class SpokenRemindersView extends GetView<SpokenRemindersController> {
           ],
           SizedBox(height: 12.h),
           TextApp(
+            text: 'عدد التذكيرات في اليوم',
+            color: c.primaryColor,
+            fontSize: 16.sp,
+            fontWeight: FontWeight.bold,
+          ),
+          SizedBox(height: 8.h),
+          Obx(
+            () => Wrap(
+              spacing: 8.w,
+              children: [
+                for (final (value, label) in const [
+                  (0, 'بلا حد'),
+                  (2, '٢'),
+                  (4, '٤'),
+                  (6, '٦'),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: controller.maxPerDay.value == value,
+                    onSelected: (_) => controller.setMaxPerDay(value),
+                  ),
+              ],
+            ),
+          ),
+          SizedBox(height: 12.h),
+          TextApp(
             text: 'ساعات الهدوء',
             color: c.primaryColor,
             fontSize: 16.sp,

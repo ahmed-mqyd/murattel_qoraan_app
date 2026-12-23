@@ -20,6 +20,7 @@ class SpokenRemindersController extends GetxController {
   final enabled = <String, bool>{}.obs;
   final quietStart = (22 * 60).obs;
   final quietEnd = (5 * 60).obs;
+  final maxPerDay = 0.obs;
 
   @override
   void onInit() {
@@ -31,6 +32,7 @@ class SpokenRemindersController extends GetxController {
     bubbleRight.value = _bubble.onRight;
     quietStart.value = _service.quietStart;
     quietEnd.value = _service.quietEnd;
+    maxPerDay.value = _service.maxPerDay;
   }
 
   Future<void> toggleBubble(bool value) async {
@@ -60,6 +62,12 @@ class SpokenRemindersController extends GetxController {
     if (start != null) quietStart.value = start;
     if (end != null) quietEnd.value = end;
     await _service.setQuiet(quietStart.value, quietEnd.value);
+    await _service.reschedule();
+  }
+
+  Future<void> setMaxPerDay(int value) async {
+    maxPerDay.value = value;
+    await _service.setMaxPerDay(value);
     await _service.reschedule();
   }
 

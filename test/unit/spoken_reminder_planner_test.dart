@@ -1,3 +1,4 @@
+import 'package:murattel_qoraan_app/core/data/spoken_reminders_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:murattel_qoraan_app/core/services/spoken_reminder_planner.dart';
 
@@ -72,5 +73,28 @@ void main() {
       maxCount: 50,
     );
     expect(p.length, 7); // 3 عادية + 4 إضافية
+  });
+
+  test('حد التذكيرات اليومي يوزّعها على اليوم', () {
+    final all = SpokenReminderPlanner.plan(
+      now: DateTime(2026, 1, 1),
+      enabledKeys: {for (final t in kSpokenTypes) t.key},
+      quietStart: 0,
+      quietEnd: 0,
+      adhanTimes: const [],
+      days: 1,
+      maxCount: 100,
+    );
+    final two = SpokenReminderPlanner.plan(
+      now: DateTime(2026, 1, 1),
+      enabledKeys: {for (final t in kSpokenTypes) t.key},
+      quietStart: 0,
+      quietEnd: 0,
+      adhanTimes: const [],
+      days: 1,
+      maxPerDay: 2,
+    );
+    expect(all.length, greaterThan(2));
+    expect(two.map((r) => r.time), [all.first.time, all[all.length ~/ 2].time]);
   });
 }
