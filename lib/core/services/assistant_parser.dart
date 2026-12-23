@@ -20,10 +20,26 @@ enum AssistantAction {
   mutashabihat,
   backup,
   dhikrCompanion,
+  searchQuran,
+  openPage,
+  openJuz,
+  continueReading,
+  stopAudio,
+  darkMode,
+  lightMode,
+  biggerFont,
+  smallerFont,
 }
 
 class AssistantCommand {
-  const AssistantCommand(this.action, {this.surah, this.ayah, this.reciter});
+  const AssistantCommand(
+    this.action, {
+    this.surah,
+    this.ayah,
+    this.reciter,
+    this.number,
+    this.query,
+  });
 
   final AssistantAction action;
   final SurahMeta? surah;
@@ -31,6 +47,12 @@ class AssistantCommand {
   /// رقم الآية داخل السورة (يبدأ من ١).
   final int? ayah;
   final Reciter? reciter;
+
+  /// رقم الصفحة أو الجزء.
+  final int? number;
+
+  /// نص البحث.
+  final String? query;
 }
 
 /// محلّل أوامر محلي بقواعد ثابتة (بلا ذكاء اصطناعي ولا إنترنت).
@@ -79,6 +101,29 @@ class AssistantParser {
   static List<AssistantCommand> parse(String input) {
     var text = ' ${normalize(input)} ';
     if (text.trim().isEmpty) return const [];
+
+    // البحث أولاً: ما بعده كلمات مطلوبة لا أوامر
+    final search = RegExp(
+      r'^ (?:ابحث (?:لي )?(?:عن|في القران عن)|ايات فيها|اين وردت?|ايه فيها) (.+) $',
+    ).firstMatch(text);
+    if (search != null) {
+      return [
+        AssistantCommand(AssistantAction.searchQuran, query: search.group(1)),
+      ];
+    }
+
+    final place = RegExp(r' (?:ال)?(صفحه|جزء) (\d+) ').firstMatch(text);
+    if (place != null) {
+      final isPage = place.group(1) == 'صفحه';
+      final number = int.parse(place.group(2)!);
+      if (number < 1 || number > (isPage ? 604 : 30)) return const [];
+      return [
+        AssistantCommand(
+          isPage ? AssistantAction.openPage : AssistantAction.openJuz,
+          number: number,
+        ),
+      ];
+    }
 
     // القارئ أولاً ثم حذفه، حتى لا يُقرأ «محمد صديق» أنه سورة محمد
     Reciter? reciter;
@@ -148,7 +193,25 @@ class AssistantParser {
     }
 
     AssistantAction? action;
-    if (has(['التنزيلات', 'تنزيلات', 'التحميلات', 'تحميلات', 'المحمل'])) {
+    if (phrase('من حيث وقفت') || phrase('اخر موضع') || has(['تابع'])) {
+      action = AssistantAction.continueReading;
+    } else if (has(['اوقف', 'ايقاف'])) {
+      action = AssistantAction.stopAudio;
+    } else if (phrase('الوضع الداكن') || phrase('الوضع الليلي')) {
+      action = AssistantAction.darkMode;
+    } else if (phrase('الوضع الفاتح') || phrase('الوضع النهاري')) {
+      action = AssistantAction.lightMode;
+    } else if (phrase('كبر الخط')) {
+      action = AssistantAction.biggerFont;
+    } else if (phrase('صغر الخط')) {
+      action = AssistantAction.smallerFont;
+    } else if (has([
+      'التنزيلات',
+      'تنزيلات',
+      'التحميلات',
+      'تحميلات',
+      'المحمل',
+    ])) {
       action = AssistantAction.downloads;
     } else if (has(['متشابه', 'المتشابه'])) {
       action = AssistantAction.mutashabihat;

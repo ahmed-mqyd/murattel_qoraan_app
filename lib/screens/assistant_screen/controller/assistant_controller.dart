@@ -1,9 +1,13 @@
 import 'package:flutter/widgets.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 import 'package:get/get.dart';
 import 'package:murattel_qoraan_app/core/controllers/audio_controller.dart';
 import 'package:murattel_qoraan_app/core/models/reciter.dart';
 import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
+import 'package:murattel_qoraan_app/core/models/surah_meta.dart';
 import 'package:murattel_qoraan_app/core/services/assistant_parser.dart';
+import 'package:murattel_qoraan_app/core/services/quran_index.dart';
+import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 import 'package:murattel_qoraan_app/screens/settings_screen/controller/settings_controller.dart';
 
@@ -14,6 +18,14 @@ class AssistantController extends GetxController {
   final pending = <AssistantCommand>[].obs;
   final notUnderstood = false.obs;
 
+  /// رسالة نتيجة أمر لا ينقل إلى شاشة أخرى.
+  final message = ''.obs;
+  final results = <AyahHit>[].obs;
+  final isListening = false.obs;
+
+  final _speech = SpeechToText();
+  QuranIndex? _index;
+
   static const suggestions = [
     'افتح سورة الكهف',
     'شغّل سورة الملك',
@@ -21,6 +33,8 @@ class AssistantController extends GetxController {
     'أذكار الصباح',
     'ابدأ مراجعة اليوم',
     'متى الصلاة القادمة؟',
+    'آيات فيها الصبر',
+    'تابع من حيث وقفت',
   ];
 
   static const _screens = <AssistantAction, (String, String?)>{
@@ -42,6 +56,7 @@ class AssistantController extends GetxController {
 
   @override
   void onClose() {
+    _speech.cancel();
     input.dispose();
     super.onClose();
   }
@@ -49,6 +64,8 @@ class AssistantController extends GetxController {
   void submit(String text) {
     input.text = text;
     pending.clear();
+    results.clear();
+    message.value = '';
     final commands = AssistantParser.parse(text);
     notUnderstood.value = commands.isEmpty;
     if (commands.isEmpty) return;
@@ -101,9 +118,108 @@ class AssistantController extends GetxController {
     await execute(commands);
   }
 
+  /// إملاء الأمر بالصوت (يتبع محرك الهاتف، ويظهر النص للتصحيح).
+  Future<void> toggleListening() async {
+    if (isListening.value) {
+      isListening.value = false;
+      await _speech.stop();
+      return;
+    }
+    final available = await _speech.initialize(
+      onStatus: (status) {
+        if (status == 'done' || status == 'notListening') {
+          isListening.value = false;
+        }
+      },
+      onError: (_) => isListening.value = false,
+    );
+    if (!available) {
+      message.value = 'التعرف الصوتي غير متاح على هذا الجهاز أو لم يُسمح به.';
+      return;
+    }
+    final locales = await _speech.locales();
+    final arabic = locales
+        .where((l) => l.localeId.toLowerCase().startsWith('ar'))
+        .firstOrNull;
+    isListening.value = true;
+    await _speech.listen(
+      onResult: (result) {
+        input.text = result.recognizedWords;
+        if (result.finalResult) {
+          isListening.value = false;
+          submit(result.recognizedWords);
+        }
+      },
+      listenOptions: SpeechListenOptions(localeId: arabic?.localeId),
+    );
+  }
+
+  Future<void> openAyah(int surahId, int ayah) => Get.toNamed(
+    Routes.mushafReader,
+    arguments: {
+      'id': surahId,
+      'name': SurahMetas.byId(surahId).arabicName,
+      'initialAyahIndex': ayah - 1,
+    },
+  )!;
+
+  Future<QuranIndex> _quran() async => _index ??= await QuranIndex.load();
+
+  /// الأوامر التي لا تحتاج سورة ولا شاشة ثابتة. تعيد true إن نفّذتها.
+  Future<bool> _executeOther(AssistantCommand command) async {
+    switch (command.action) {
+      case AssistantAction.searchQuran:
+        results.assignAll((await _quran()).search(command.query!));
+        message.value = results.isEmpty
+            ? 'لم أجد آية فيها «${command.query}».'
+            : 'النتائج: ${results.length}';
+      case AssistantAction.openPage:
+      case AssistantAction.openJuz:
+        final isPage = command.action == AssistantAction.openPage;
+        final hit = (await _quran()).firstAyah(
+          page: isPage ? command.number : null,
+          juz: isPage ? null : command.number,
+        );
+        if (hit != null) await openAyah(hit.surahId, hit.ayah);
+      case AssistantAction.continueReading:
+        final prefs = Get.find<AppStorage>();
+        final surahId = prefs.getInt('bookmark_surah_id');
+        if (surahId == null) {
+          message.value = 'لا يوجد موضع محفوظ بعد. ضع علامة على آية أولاً.';
+        } else {
+          await openAyah(
+            surahId,
+            (prefs.getInt('bookmark_ayah_index') ?? 0) + 1,
+          );
+        }
+      case AssistantAction.stopAudio:
+        await Get.find<AudioController>().audioPlayer.pause();
+        message.value = 'أُوقف التشغيل.';
+      case AssistantAction.darkMode:
+      case AssistantAction.lightMode:
+        await Get.find<ThemeController>().setThemeMode(
+          command.action == AssistantAction.darkMode ? 'dark' : 'light',
+        );
+        message.value = 'تم تغيير المظهر.';
+      case AssistantAction.biggerFont:
+      case AssistantAction.smallerFont:
+        final prefs = Get.find<AppStorage>();
+        final step = command.action == AssistantAction.biggerFont ? 2 : -2;
+        final size = ((prefs.getDouble('mushaf_ar_font_size') ?? 24) + step)
+            .clamp(18, 40)
+            .toDouble();
+        await prefs.setDouble('mushaf_ar_font_size', size);
+        message.value = 'حجم خط المصحف: ${size.toInt()}';
+      default:
+        return false;
+    }
+    return true;
+  }
+
   Future<void> execute(List<AssistantCommand> commands) async {
     final first = commands.first;
     final surah = first.surah;
+    if (await _executeOther(first)) return;
 
     if (surah == null || first.action == AssistantAction.practice) {
       final (route, argument) = _screens[first.action]!;

@@ -83,6 +83,26 @@ void main() {
     }
   });
 
+  test('البحث والصفحة والجزء', () {
+    final search = AssistantParser.parse('آيات فيها الصبر').single;
+    expect(search.action, AssistantAction.searchQuran);
+    expect(search.query, 'الصبر');
+    expect(AssistantParser.parse('ابحث عن سورة').single.query, 'سوره');
+    expect(AssistantParser.parse('افتح صفحة ٥٠').single.number, 50);
+    expect(
+      AssistantParser.parse('الجزء 30').single.action,
+      AssistantAction.openJuz,
+    );
+    expect(actions('صفحة 700'), isEmpty);
+  });
+
+  test('الإعدادات والمتابعة والإيقاف', () {
+    expect(actions('تابع من حيث وقفت'), [AssistantAction.continueReading]);
+    expect(actions('أوقف التلاوة'), [AssistantAction.stopAudio]);
+    expect(actions('فعّل الوضع الداكن'), [AssistantAction.darkMode]);
+    expect(actions('كبّر الخط'), [AssistantAction.biggerFont]);
+  });
+
   test('ما لا يُفهم لا يُخمَّن', () {
     for (final s in ['', '   ', 'كيف الطقس', 'هل يجوز كذا', '١٢٣']) {
       expect(actions(s), isEmpty, reason: s);

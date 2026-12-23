@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:murattel_qoraan_app/core/models/surah_meta.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 import 'package:murattel_qoraan_app/screens/assistant_screen/controller/assistant_controller.dart';
@@ -43,6 +45,18 @@ class AssistantView extends GetView<AssistantController> {
               hintTextDirection: TextDirection.rtl,
               filled: true,
               fillColor: c.cardBackgroundColor,
+              prefixIcon: Obx(
+                () => IconButton(
+                  tooltip: 'تحدّث',
+                  icon: Icon(
+                    controller.isListening.value
+                        ? Icons.stop_circle_outlined
+                        : Icons.mic_none,
+                    color: c.goldColor,
+                  ),
+                  onPressed: controller.toggleListening,
+                ),
+              ),
               suffixIcon: IconButton(
                 tooltip: 'نفّذ',
                 icon: Icon(Icons.search, color: c.goldColor),
@@ -60,6 +74,7 @@ class AssistantView extends GetView<AssistantController> {
           ),
           SizedBox(height: 16.h),
           Obx(() => _result(c)),
+          Obx(() => _matches(c)),
           TextApp(
             text: 'جرّب:',
             color: c.goldColor,
@@ -82,6 +97,45 @@ class AssistantView extends GetView<AssistantController> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _matches(ThemeColors c) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (controller.message.value.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.only(bottom: 8.h),
+            child: TextApp(
+              text: controller.message.value,
+              color: c.textColor,
+              fontSize: 13.sp,
+            ),
+          ),
+        for (final hit in controller.results)
+          Card(
+            color: c.cardBackgroundColor,
+            child: ListTile(
+              onTap: () => controller.openAyah(hit.surahId, hit.ayah),
+              title: Text(
+                hit.text,
+                textDirection: TextDirection.rtl,
+                style: GoogleFonts.amiri(
+                  color: c.textColor,
+                  fontSize: 17.sp,
+                  height: 1.9,
+                ),
+              ),
+              subtitle: TextApp(
+                text:
+                    '${SurahMetas.byId(hit.surahId).arabicName} — الآية ${hit.ayah}',
+                color: c.goldColor,
+                fontSize: 11.sp,
+              ),
+            ),
+          ),
+      ],
     );
   }
 
