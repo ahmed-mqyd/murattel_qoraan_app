@@ -1,3 +1,5 @@
+import 'package:murattel_qoraan_app/screens/ramadan_screen/controller/ramadan_controller.dart';
+import 'package:murattel_qoraan_app/screens/ramadan_screen/view/ramadan_view.dart';
 import 'package:murattel_qoraan_app/screens/mushaf_page_screen/controller/mushaf_page_controller.dart';
 import 'package:murattel_qoraan_app/screens/mushaf_page_screen/view/mushaf_page_view.dart';
 import '../../screens/assistant_screen/controller/assistant_controller.dart';
@@ -206,6 +208,14 @@ abstract class AppPages {
       page: () => const AssistantView(),
       binding: BindingsBuilder(() {
         Get.lazyPut(() => AssistantController());
+      }),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.ramadan,
+      page: () => const RamadanView(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut(() => RamadanController());
       }),
       transition: Transition.rightToLeft,
     ),

@@ -64,6 +64,7 @@ class MoreView extends StatelessWidget {
         () => Get.toNamed(Routes.prayerTimes),
       ),
       _Item(Icons.explore_outlined, 'القبلة', () => Get.toNamed(Routes.qibla)),
+      _Item(Icons.nightlight_round, 'رمضان', () => Get.toNamed(Routes.ramadan)),
       _Item(
         Icons.shield_moon_outlined,
         'حصن المسلم',

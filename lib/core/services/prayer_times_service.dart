@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:murattel_qoraan_app/core/notification_services/notification_services.dart';
+import 'package:murattel_qoraan_app/core/services/ramadan.dart';
 import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 import 'package:murattel_qoraan_app/core/utils/prayer_time_utils.dart';
 
@@ -200,6 +201,24 @@ class PrayerTimesService {
     }
     if (list.isEmpty) return;
     await NotificationServices.scheduleAdhan(list);
+    await NotificationServices.scheduleSuhoor(_suhoorTimes(list, now));
+  }
+
+  /// مواعيد تذكير السحور في أيام رمضان القادمة (فارغة إن كان متوقفاً).
+  List<DateTime> _suhoorTimes(List<ScheduledPrayerDay> days, DateTime now) {
+    final minutes = _storage.getInt('suhoor_minutes') ?? 0;
+    if (minutes <= 0) return const [];
+    final offset = _storage.getInt(kHijriOffsetKey) ?? 0;
+    final out = <DateTime>[];
+    for (final d in days) {
+      if (ramadanDay(d.date, offset: offset) == null) continue;
+      final raw = d.timings['Fajr'];
+      final fajr = raw == null ? null : prayerDateTime(d.date, raw);
+      if (fajr == null) continue;
+      final at = fajr.subtract(Duration(minutes: minutes));
+      if (at.isAfter(now)) out.add(at);
+    }
+    return out;
   }
 
   /// عند فتح التطبيق/الرجوع إليه: يحدّث التقويم إن لزم ويعيد الجدولة،

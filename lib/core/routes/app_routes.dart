@@ -22,6 +22,7 @@ abstract class Routes {
   static const backup = _Paths.backup;
   static const pageRecitation = _Paths.pageRecitation;
   static const assistant = _Paths.assistant;
+  static const ramadan = _Paths.ramadan;
 }
 
 abstract class _Paths {
@@ -48,4 +49,5 @@ abstract class _Paths {
   static const backup = '/backup';
   static const pageRecitation = '/page-recitation';
   static const assistant = '/assistant';
+  static const ramadan = '/ramadan';
 }

@@ -4,6 +4,8 @@ import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
+import 'package:murattel_qoraan_app/core/services/ramadan.dart';
+import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 import 'package:murattel_qoraan_app/screens/home_screen/controller/home_controller.dart';
@@ -38,8 +40,20 @@ class HomeTodaySection extends GetView<HomeController> {
     return Obx(() {
       final prayer = controller.nextPrayer.value;
       final due = controller.dueReviews.value;
+      final storage = Get.find<AppStorage>();
+      final ramadan = ramadanDay(
+        DateTime.now(),
+        offset: storage.getInt(kHijriOffsetKey) ?? 0,
+      );
       return Column(
         children: [
+          if (ramadan != null)
+            _row(
+              c,
+              Icons.nightlight_round,
+              'رمضان • اليوم $ramadan: الإفطار والسحور وورد اليوم',
+              Routes.ramadan,
+            ),
           if (prayer != null)
             _row(
               c,

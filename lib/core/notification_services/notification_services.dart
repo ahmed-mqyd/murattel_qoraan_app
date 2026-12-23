@@ -24,6 +24,7 @@ class _NotificationIds {
   static const int dailyAyah = 220;
   static const int spokenBase = 300; // 300..399 التذكيرات الناطقة
   static const int spokenMax = 399;
+  static const int suhoorBase = 400; // 400..406
 }
 
 /// أوقات صلوات يوم محدد لجدولة الأذان.
@@ -400,6 +401,39 @@ class NotificationServices {
           payload: 'prayer',
         );
       }
+    }
+  }
+
+  // ───────────── سحور رمضان ─────────────
+
+  /// يلغي تذكيرات السحور ثم يجدول [times] (سبعة على الأكثر).
+  static Future<void> scheduleSuhoor(List<DateTime> times) async {
+    try {
+      for (var i = 0; i < 7; i++) {
+        await _notificationsPlugin.cancel(id: _NotificationIds.suhoorBase + i);
+      }
+      const details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          'suhoor_channel',
+          'تذكير السحور',
+          importance: Importance.max,
+          priority: Priority.high,
+        ),
+        iOS: DarwinNotificationDetails(presentSound: true),
+      );
+      for (var i = 0; i < times.length && i < 7; i++) {
+        await _notificationsPlugin.zonedSchedule(
+          id: _NotificationIds.suhoorBase + i,
+          title: '🌙 وقت السحور',
+          body: 'تسحّروا فإن في السحور بركة',
+          scheduledDate: tz.TZDateTime.from(times[i], tz.local),
+          notificationDetails: details,
+          androidScheduleMode: _scheduleMode,
+          payload: 'prayer',
+        );
+      }
+    } catch (e) {
+      Get.log('فشل جدولة تذكير السحور: $e');
     }
   }
 
