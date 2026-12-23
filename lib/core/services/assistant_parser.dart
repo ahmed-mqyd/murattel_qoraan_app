@@ -124,8 +124,9 @@ class AssistantParser {
     final open = has(['افتح', 'فتح', 'اقرا', 'قراءه', 'اعرض']);
 
     if (surah != null) {
-      if (recite)
+      if (recite) {
         return [AssistantCommand(AssistantAction.practice, surah: surah)];
+      }
       return [
         // الفتح ضمني حين يُذكر اسم السورة وحده
         if (open || (!play && !download))
