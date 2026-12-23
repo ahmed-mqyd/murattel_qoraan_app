@@ -8,7 +8,6 @@ import 'package:murattel_qoraan_app/core/services/audio_download_service.dart';
 import 'package:murattel_qoraan_app/core/services/mushaf_page_layout.dart';
 import 'package:murattel_qoraan_app/core/services/mushaf_pages.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
-import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
 import 'package:murattel_qoraan_app/core/widgets/app_states.dart';
 
 import '../controller/mushaf_page_controller.dart';
@@ -83,70 +82,100 @@ class MushafPageView extends GetView<MushafPageController> {
   }
 }
 
+/// الشريط العلوي: رجوع، والسورة وموضعها في الوسط، وتحميل وخيارات القراءة.
 class _Toolbar extends GetView<MushafPageController> {
   const _Toolbar({required this.colors});
 
   final MushafColors colors;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.primaryContainerLight,
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 4.h),
     child: Row(
+      textDirection: TextDirection.rtl,
       children: [
-        const BackButton(color: Colors.white),
-        Expanded(
-          child: Obx(
-            () => TextApp(
-              text: controller.surahName(controller.surahId.value),
-              color: Colors.white,
-              fontSize: 16.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+        _circle(
+          tooltip: 'رجوع',
+          onPressed: Get.back,
+          child: Icon(Icons.arrow_back_ios_new_rounded, color: colors.accent),
         ),
-        IconButton(
-          tooltip: 'تصغير الخط',
-          icon: const Icon(Icons.text_decrease, color: Colors.white),
-          onPressed: () => controller.setZoom(controller.zoom.value - 0.15),
-        ),
-        IconButton(
-          tooltip: 'تكبير الخط',
-          icon: const Icon(Icons.text_increase, color: Colors.white),
-          onPressed: () => controller.setZoom(controller.zoom.value + 0.15),
-        ),
+        SizedBox(width: 44.r + 8.w),
+        Expanded(child: Obx(_title)),
         Obx(() => _download(context)),
-        IconButton(
-          tooltip: 'الانتقال إلى صفحة',
-          icon: const Icon(Icons.find_in_page, color: Colors.white),
-          onPressed: () => _askPage(context),
+        SizedBox(width: 8.w),
+        _circle(
+          tooltip: 'حجم الخط والانتقال',
+          onPressed: () => _showOptions(context),
+          child: Icon(Icons.tune_rounded, color: colors.accent),
         ),
       ],
     ),
   );
 
+  Widget _title() {
+    final number = controller.page.value;
+    final juz = controller.pageAt(number).juz;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextApp(
+          text: controller.surahName(controller.surahId.value),
+          color: colors.accent,
+          fontSize: 17.sp,
+          fontWeight: FontWeight.bold,
+        ),
+        TextApp(
+          text: '${juzTitle(juz)} • صفحة ${arabicDigits(number)}',
+          color: colors.ink.withValues(alpha: 0.6),
+          fontSize: 11.sp,
+        ),
+      ],
+    );
+  }
+
+  Widget _circle({
+    required String tooltip,
+    required VoidCallback onPressed,
+    required Widget child,
+  }) => SizedBox.square(
+    dimension: 44.r,
+    child: IconButton(
+      tooltip: tooltip,
+      padding: EdgeInsets.zero,
+      iconSize: 20.r,
+      style: IconButton.styleFrom(
+        backgroundColor: colors.paper,
+        side: BorderSide(color: colors.line.withValues(alpha: 0.45)),
+      ),
+      onPressed: onPressed,
+      icon: child,
+    ),
+  );
+
   Widget _download(BuildContext context) {
     if (controller.isDownloading.value) {
-      return Padding(
-        padding: EdgeInsets.all(12.r),
+      return _circle(
+        tooltip: 'جاري التحميل',
+        onPressed: () {},
         child: SizedBox.square(
-          dimension: 22,
+          dimension: 20.r,
           child: CircularProgressIndicator(
             value: controller.downloadProgress.value,
-            color: Colors.white,
-            strokeWidth: 3,
+            color: colors.accent,
+            strokeWidth: 2.5,
           ),
         ),
       );
     }
     final done =
         controller.downloadState.value == SurahDownloadState.downloaded;
-    return IconButton(
+    return _circle(
       tooltip: done ? 'حذف تلاوة السورة' : 'تحميل تلاوة السورة',
-      icon: Icon(
-        done ? Icons.delete_outline : Icons.cloud_download_outlined,
-        color: Colors.white,
-      ),
       onPressed: done ? () => _confirmDelete(context) : controller.download,
+      child: Icon(
+        done ? Icons.download_done_rounded : Icons.cloud_download_outlined,
+        color: done ? colors.line : colors.accent,
+      ),
     );
   }
 
@@ -168,6 +197,78 @@ class _Toolbar extends GetView<MushafPageController> {
       ),
     );
     if (yes == true) await controller.deleteDownload();
+  }
+
+  void _showOptions(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: colors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
+      builder: (sheet) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(20.r),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextApp(
+                  text: 'حجم الخط',
+                  color: colors.accent,
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+                Obx(
+                  () => Row(
+                    children: [
+                      Text('أ', style: TextStyle(color: colors.ink)),
+                      Expanded(
+                        child: Slider(
+                          value: controller.zoom.value,
+                          min: MushafPageController.minZoom,
+                          max: MushafPageController.maxZoom,
+                          activeColor: colors.accent,
+                          label: '${(controller.zoom.value * 100).round()}٪',
+                          onChanged: controller.setZoom,
+                        ),
+                      ),
+                      Text(
+                        'أ',
+                        style: TextStyle(color: colors.ink, fontSize: 24),
+                      ),
+                    ],
+                  ),
+                ),
+                Align(
+                  child: TextButton(
+                    onPressed: () => controller.setZoom(1),
+                    child: Text(
+                      'ملاءمة الصفحة',
+                      style: TextStyle(color: colors.accent),
+                    ),
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.find_in_page, color: colors.accent),
+                  title: Text(
+                    'الانتقال إلى صفحة',
+                    style: TextStyle(color: colors.ink),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    _askPage(context);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _askPage(BuildContext context) async {
