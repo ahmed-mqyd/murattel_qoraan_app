@@ -12,6 +12,7 @@ import 'package:murattel_qoraan_app/screens/main_screen/controller/main_controll
 import 'package:murattel_qoraan_app/screens/settings_screen/controller/settings_controller.dart';
 
 import '../controller/home_controller.dart';
+import 'widgets/home_today_section.dart';
 
 import 'package:murattel_qoraan_app/screens/azkar_screen/controller/azkar_controller.dart';
 
@@ -76,13 +77,8 @@ class HomeScreen extends GetView<HomeController> {
               ),
               SizedBox(height: 12.h),
 
-              // 2.2. اختصارات بنقرة واحدة
-              _buildShortcuts(
-                cardBackgroundColor,
-                outlineColor,
-                goldColor,
-                textColor,
-              ),
+              // 2.2. الصلاة القادمة والمراجعة المستحقة والاختصارات
+              const HomeTodaySection(),
               SizedBox(height: 16.h),
 
               // 2.5. Family Moons Section (Al-Maqeed) - Moved to top
@@ -195,61 +191,6 @@ class HomeScreen extends GetView<HomeController> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildShortcuts(
-    Color cardBg,
-    Color outlineColor,
-    Color goldColor,
-    Color textColor,
-  ) {
-    final shortcuts = <(IconData, String, String)>[
-      (Icons.schedule, 'المواقيت', Routes.prayerTimes),
-      (Icons.explore_outlined, 'القبلة', Routes.qibla),
-      (Icons.spa_outlined, 'رفيق الذكر', Routes.dhikrCompanion),
-      (Icons.fingerprint, 'المسبحة', Routes.tasbeeh),
-    ];
-    return Row(
-      children: [
-        for (final (icon, label, route) in shortcuts)
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4.w),
-              child: Material(
-                color: cardBg,
-                borderRadius: BorderRadius.circular(14.r),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14.r),
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    Get.toNamed(route);
-                  },
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 12.h),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14.r),
-                      border: Border.all(color: outlineColor),
-                    ),
-                    child: Column(
-                      children: [
-                        Icon(icon, color: goldColor, size: 24.r),
-                        SizedBox(height: 6.h),
-                        TextApp(
-                          text: label,
-                          color: textColor,
-                          fontSize: 11.sp,
-                          fontWeight: FontWeight.w600,
-                          maxLines: 1,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
     );
   }
 

@@ -9,6 +9,10 @@ import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
 import 'package:murattel_qoraan_app/screens/settings_screen/controller/settings_controller.dart';
 import 'package:murattel_qoraan_app/core/controllers/audio_controller.dart';
 import 'package:murattel_qoraan_app/core/models/reciter.dart';
+import 'package:murattel_qoraan_app/core/services/hifz_review_service.dart';
+import 'package:murattel_qoraan_app/core/services/home_insights.dart';
+import 'package:murattel_qoraan_app/core/services/prayer_times_service.dart';
+import 'package:murattel_qoraan_app/core/services/spaced_repetition.dart';
 
 class HomeController extends GetxController {
   // نستخدم AudioController المُشارك بدلاً من إنشاء AudioPlayer منفصل
@@ -54,6 +58,11 @@ class HomeController extends GetxController {
   final dailyAyahNumber = 1.obs;
   final dailyAyahGlobalNumber = 1.obs;
   final isSaved = false.obs;
+
+  // «اليوم»: الصلاة القادمة والمراجعات المستحقة والاختصارات
+  final nextPrayer = Rxn<NextPrayer>();
+  final dueReviews = 0.obs;
+  final shortcuts = <String>[].obs;
 
   // Al-Maqeed Family Moons state
   final currentMoonIndex = 0.obs;
@@ -265,6 +274,22 @@ class HomeController extends GetxController {
     loadDailyGoal();
     loadDailyAyah();
     loadFavorites();
+    loadToday();
+  }
+
+  void loadToday() {
+    final prefs = Get.find<AppStorage>();
+    final now = DateTime.now();
+    final prayers = PrayerTimesService(prefs);
+    nextPrayer.value = HomeInsights.nextPrayer(
+      now,
+      prayers.adjustedTimings(now),
+      prayers.adjustedTimings(DateTime(now.year, now.month, now.day + 1)),
+    );
+    dueReviews.value = HifzReviewService(
+      prefs,
+    ).load().where((i) => SpacedRepetition.isDue(i, now)).length;
+    shortcuts.assignAll(HomeInsights.topShortcuts(HomeInsights.usage(prefs)));
   }
 
   void loadBookmark() {
