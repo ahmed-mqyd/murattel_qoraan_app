@@ -49,20 +49,28 @@ class MushafPageView extends GetView<MushafPageController> {
           }
           return Stack(
             children: [
-              // المصحف يُقلَّب من اليمين إلى اليسار في كل لغات الواجهة
-              Directionality(
-                textDirection: TextDirection.rtl,
-                child: PageView.builder(
-                  controller: controller.pages,
-                  onPageChanged: controller.onPageChanged,
-                  itemCount: kMushafPageCount,
-                  itemBuilder: (context, index) => _Sheet(number: index + 1),
-                ),
-              ),
-              Obx(
-                () => controller.chromeVisible.value
-                    ? _Toolbar(colors: colors)
-                    : const SizedBox.shrink(),
+              // الشريط فوق الصفحة لا عليها: يأخذ مكانه فتتكيّف الصفحة تحته
+              Column(
+                children: [
+                  Obx(
+                    () => controller.chromeVisible.value
+                        ? _Toolbar(colors: colors)
+                        : const SizedBox.shrink(),
+                  ),
+                  Expanded(
+                    // المصحف يُقلَّب من اليمين إلى اليسار في كل لغات الواجهة
+                    child: Directionality(
+                      textDirection: TextDirection.rtl,
+                      child: PageView.builder(
+                        controller: controller.pages,
+                        onPageChanged: controller.onPageChanged,
+                        itemCount: kMushafPageCount,
+                        itemBuilder: (context, index) =>
+                            _Sheet(number: index + 1),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               Obx(
                 () => controller.isPlayingHere
@@ -93,30 +101,25 @@ class _Toolbar extends GetView<MushafPageController> {
   final ({Color paper, Color ink, Color frame}) colors;
 
   @override
-  Widget build(BuildContext context) => Positioned(
-    top: 0,
-    left: 0,
-    right: 0,
-    child: Material(
-      color: colors.frame,
-      child: Row(
-        children: [
-          const BackButton(color: Colors.white),
-          Expanded(
-            child: TextApp(
-              text: 'المصحف',
-              color: Colors.white,
-              fontSize: 16.sp,
-              fontWeight: FontWeight.bold,
-            ),
+  Widget build(BuildContext context) => Material(
+    color: colors.frame,
+    child: Row(
+      children: [
+        const BackButton(color: Colors.white),
+        Expanded(
+          child: TextApp(
+            text: 'المصحف',
+            color: Colors.white,
+            fontSize: 16.sp,
+            fontWeight: FontWeight.bold,
           ),
-          IconButton(
-            tooltip: 'الانتقال إلى صفحة',
-            icon: const Icon(Icons.find_in_page, color: Colors.white),
-            onPressed: () => _askPage(context),
-          ),
-        ],
-      ),
+        ),
+        IconButton(
+          tooltip: 'الانتقال إلى صفحة',
+          icon: const Icon(Icons.find_in_page, color: Colors.white),
+          onPressed: () => _askPage(context),
+        ),
+      ],
     ),
   );
 
