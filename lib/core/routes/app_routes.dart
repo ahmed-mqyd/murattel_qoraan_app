@@ -21,6 +21,7 @@ abstract class Routes {
   static const mutashabihat = _Paths.mutashabihat;
   static const backup = _Paths.backup;
   static const pageRecitation = _Paths.pageRecitation;
+  static const assistant = _Paths.assistant;
 }
 
 abstract class _Paths {
@@ -46,4 +47,5 @@ abstract class _Paths {
   static const mutashabihat = '/mutashabihat';
   static const backup = '/backup';
   static const pageRecitation = '/page-recitation';
+  static const assistant = '/assistant';
 }

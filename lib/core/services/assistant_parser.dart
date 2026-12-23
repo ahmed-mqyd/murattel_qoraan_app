@@ -1,0 +1,209 @@
+import '../models/reciter.dart';
+import '../models/surah_meta.dart';
+
+/// ما يطلبه المستخدم من المساعد.
+enum AssistantAction {
+  openSurah,
+  playSurah,
+  downloadSurah,
+  review,
+  practice,
+  azkarMorning,
+  azkarEvening,
+  azkarLibrary,
+  prayerTimes,
+  qibla,
+  tasbeeh,
+  downloads,
+  dailyAyah,
+  tajweed,
+  mutashabihat,
+  backup,
+  dhikrCompanion,
+}
+
+class AssistantCommand {
+  const AssistantCommand(this.action, {this.surah, this.ayah, this.reciter});
+
+  final AssistantAction action;
+  final SurahMeta? surah;
+
+  /// رقم الآية داخل السورة (يبدأ من ١).
+  final int? ayah;
+  final Reciter? reciter;
+}
+
+/// محلّل أوامر محلي بقواعد ثابتة (بلا ذكاء اصطناعي ولا إنترنت).
+///
+/// يعيد قائمة فارغة حين لا يفهم الطلب، فلا يخمّن.
+class AssistantParser {
+  AssistantParser._();
+
+  static final _diacritics = RegExp(
+    '[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]',
+  );
+  static final _nonWord = RegExp('[^\u0621-\u064A0-9a-z]+');
+
+  static String normalize(String input) {
+    var s = input.replaceAll(_diacritics, '');
+    for (var i = 0; i < 10; i++) {
+      s = s.replaceAll('٠١٢٣٤٥٦٧٨٩'[i], '$i').replaceAll('۰۱۲۳۴۵۶۷۸۹'[i], '$i');
+    }
+    return s
+        .toLowerCase()
+        .replaceAll(RegExp('[أإآٱ]'), 'ا')
+        .replaceAll('ة', 'ه')
+        .replaceAll('ى', 'ي')
+        .replaceAll(_nonWord, ' ')
+        .trim();
+  }
+
+  /// أسماء شائعة غير الاسم الأخير للقارئ.
+  static const _reciterAliases = <String, List<String>>{
+    'alafasy': ['مشاري', 'العفاسي', 'عفاسي'],
+    'abdulbasit': ['عبد الباسط', 'عبدالباسط'],
+    'almuaiqly': ['ماهر', 'المعيقلي'],
+    'ghamdi': ['الغامدي'],
+    'faresabbad': ['فارس عباد', 'فارس'],
+    'yasser': ['الدوسري'],
+    'islamsobhi': ['اسلام صبحي'],
+    'ahmedshafei': ['الشافعي'],
+    'husary': ['الحصري'],
+    'minshawi': ['المنشاوي'],
+    'sudais': ['السديس'],
+    'shaatree': ['الشاطري'],
+    'ajamy': ['العجمي'],
+    'hudhaify': ['الحذيفي'],
+  };
+
+  static List<AssistantCommand> parse(String input) {
+    var text = ' ${normalize(input)} ';
+    if (text.trim().isEmpty) return const [];
+
+    // القارئ أولاً ثم حذفه، حتى لا يُقرأ «محمد صديق» أنه سورة محمد
+    Reciter? reciter;
+    for (final r in Reciters.all) {
+      final names = [
+        r.arabicName,
+        ...?_reciterAliases[r.key],
+      ].map(normalize).toList()..sort((a, b) => b.length.compareTo(a.length));
+      for (final name in names) {
+        if (!text.contains(' $name ')) continue;
+        reciter = r;
+        text = text.replaceFirst(' $name ', ' ');
+        break;
+      }
+      if (reciter != null) break;
+    }
+
+    var surah = _findSurah(text);
+    int? ayah;
+    if (text.contains(' ايه الكرسي ')) {
+      surah = SurahMetas.all[1];
+      ayah = 255;
+    } else {
+      final match = RegExp(r' (?:ال)?ايه (?:رقم )?(\d+) ').firstMatch(text);
+      if (match != null) ayah = int.parse(match.group(1)!);
+    }
+    if (surah != null &&
+        ayah != null &&
+        (ayah < 1 || ayah > surah.verseCount)) {
+      return const [];
+    }
+
+    final words = text.trim().split(' ');
+    bool has(List<String> stems) => words.any((w) {
+      final bare = w.startsWith('و') || w.startsWith('ف') ? w.substring(1) : w;
+      return stems.any((s) => w.startsWith(s) || bare.startsWith(s));
+    });
+    bool phrase(String p) => text.contains(' ${normalize(p)} ');
+
+    final download = has(['حمل', 'تحميل', 'نزل', 'تنزيل']);
+    final recite = phrase('سمع لي') || has(['اختبرني', 'تسميع', 'اسمعلك']);
+    final play = !recite && has(['شغل', 'تشغيل', 'استمع', 'اسمع', 'سمعني']);
+    final open = has(['افتح', 'فتح', 'اقرا', 'قراءه', 'اعرض']);
+
+    if (surah != null) {
+      if (recite)
+        return [AssistantCommand(AssistantAction.practice, surah: surah)];
+      return [
+        // الفتح ضمني حين يُذكر اسم السورة وحده
+        if (open || (!play && !download))
+          AssistantCommand(AssistantAction.openSurah, surah: surah, ayah: ayah),
+        if (download)
+          AssistantCommand(
+            AssistantAction.downloadSurah,
+            surah: surah,
+            reciter: reciter,
+          ),
+        if (play)
+          AssistantCommand(
+            AssistantAction.playSurah,
+            surah: surah,
+            ayah: ayah,
+            reciter: reciter,
+          ),
+      ];
+    }
+
+    AssistantAction? action;
+    if (has(['التنزيلات', 'تنزيلات', 'التحميلات', 'تحميلات', 'المحمل'])) {
+      action = AssistantAction.downloads;
+    } else if (has(['متشابه', 'المتشابه'])) {
+      action = AssistantAction.mutashabihat;
+    } else if (has(['مراجعه', 'المراجعه', 'راجع'])) {
+      action = AssistantAction.review;
+    } else if (recite || has(['احفظ', 'حفظ', 'الحفظ'])) {
+      action = AssistantAction.practice;
+    } else if (has(['اذكار', 'الاذكار'])) {
+      action = has(['الصباح', 'صباح'])
+          ? AssistantAction.azkarMorning
+          : has(['المساء', 'مساء'])
+          ? AssistantAction.azkarEvening
+          : AssistantAction.azkarLibrary;
+    } else if (has(['دعاء', 'ادعيه', 'الادعيه', 'حصن'])) {
+      action = AssistantAction.azkarLibrary;
+    } else if (has(['قبله', 'القبله'])) {
+      action = AssistantAction.qibla;
+    } else if (has([
+      'صلاه',
+      'الصلاه',
+      'مواقيت',
+      'المواقيت',
+      'اذان',
+      'الاذان',
+    ])) {
+      action = AssistantAction.prayerTimes;
+    } else if (has(['مسبحه', 'المسبحه', 'تسبيح'])) {
+      action = AssistantAction.tasbeeh;
+    } else if (phrase('اية اليوم') || phrase('الاية اليوم')) {
+      action = AssistantAction.dailyAyah;
+    } else if (has(['تجويد', 'التجويد'])) {
+      action = AssistantAction.tajweed;
+    } else if (has(['نسخه', 'النسخ', 'استعاده'])) {
+      action = AssistantAction.backup;
+    } else if (has(['رفيق'])) {
+      action = AssistantAction.dhikrCompanion;
+    }
+    return action == null ? const [] : [AssistantCommand(action)];
+  }
+
+  static SurahMeta? _findSurah(String text) {
+    SurahMeta? best;
+    var bestLength = 0;
+    for (final surah in SurahMetas.all) {
+      final name = normalize(surah.arabicName);
+      final bare = name.startsWith('ال') ? name.substring(2) : name;
+      // الحروف المفردة (ق، ص) لا تُقبل إلا بعد كلمة «سورة»
+      final found =
+          text.contains(' سوره $name ') ||
+          text.contains(' سوره $bare ') ||
+          (name.length > 1 && text.contains(' $name '));
+      if (found && name.length > bestLength) {
+        best = surah;
+        bestLength = name.length;
+      }
+    }
+    return best;
+  }
+}

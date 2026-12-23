@@ -36,6 +36,10 @@ class MushafReaderController extends GetxController {
   /// آية الدخول من المسار (-1 عند التنقل بين السور بالسحب).
   int _initialAyahIndex = -1;
 
+  /// طلبات من المساعد، تُنفَّذ مرة واحدة بعد تحميل سورة الدخول.
+  bool _autoPlay = false;
+  bool _autoDownload = false;
+
   /// رقم آخر تحميل — يُبطل التحميل القديم إذا تبدّلت السورة بسرعة.
   int _loadToken = 0;
 
@@ -100,6 +104,8 @@ class MushafReaderController extends GetxController {
     _surahId.value = Get.arguments['id'] ?? 1;
     _surahName.value = Get.arguments['name'] ?? '';
     _initialAyahIndex = Get.arguments['initialAyahIndex'] ?? -1;
+    _autoPlay = Get.arguments['autoPlay'] ?? false;
+    _autoDownload = Get.arguments['autoDownload'] ?? false;
     pageController = PageController(initialPage: surahId - 1);
 
     _loadSettings();
@@ -268,6 +274,8 @@ class MushafReaderController extends GetxController {
         checkIfDownloaded();
         fetchTafseerData(); // Fetch Tafseer data asynchronously in the background
         await audioController.setupPlaylist(surahId, surahName, arVerses);
+        if (token != _loadToken) return;
+        await _runAssistantRequests();
 
         // Sync index if already playing
         if (audioController.playingSurahId.value == surahId) {
@@ -287,6 +295,20 @@ class MushafReaderController extends GetxController {
       debugPrint('Error loading offline Quran data: $e');
       hasError.value = true;
       isLoading.value = false;
+    }
+  }
+
+  Future<void> _runAssistantRequests() async {
+    final play = _autoPlay;
+    final download = _autoDownload;
+    _autoPlay = _autoDownload = false;
+
+    if (download) {
+      await checkIfDownloaded();
+      if (!isSurahDownloaded.value) unawaited(downloadSurahAudio());
+    }
+    if (play) {
+      unawaited(playAyah(_initialAyahIndex < 0 ? 0 : _initialAyahIndex));
     }
   }
 

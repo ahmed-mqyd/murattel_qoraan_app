@@ -67,6 +67,15 @@ class HomeScreen extends GetView<HomeController> {
               _buildGreeting(primaryColor, textColor),
               SizedBox(height: 16.h),
 
+              // 2.1. مدخل المساعد
+              _buildAssistantBar(
+                cardBackgroundColor,
+                outlineColor,
+                goldColor,
+                textColor,
+              ),
+              SizedBox(height: 12.h),
+
               // 2.2. اختصارات بنقرة واحدة
               _buildShortcuts(
                 cardBackgroundColor,
@@ -151,6 +160,43 @@ class HomeScreen extends GetView<HomeController> {
   }
 
   // --- Widget Builders ---
+
+  Widget _buildAssistantBar(
+    Color cardBg,
+    Color outlineColor,
+    Color goldColor,
+    Color textColor,
+  ) {
+    return Material(
+      color: cardBg,
+      borderRadius: BorderRadius.circular(14.r),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14.r),
+        onTap: () => Get.toNamed(Routes.assistant),
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(color: outlineColor),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.search, color: goldColor, size: 22.r),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: TextApp(
+                  text: 'ماذا تريد؟ «افتح سورة الكهف»',
+                  color: textColor.withValues(alpha: 0.7),
+                  fontSize: 13.sp,
+                  maxLines: 1,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildShortcuts(
     Color cardBg,

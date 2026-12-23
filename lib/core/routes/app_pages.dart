@@ -1,3 +1,5 @@
+import '../../screens/assistant_screen/controller/assistant_controller.dart';
+import '../../screens/assistant_screen/view/assistant_view.dart';
 import '../../screens/library_screen/controller/library_controller.dart';
 import '../../screens/mutashabihat_screen/controller/mutashabihat_controller.dart';
 import '../../screens/mutashabihat_screen/view/mutashabihat_view.dart';
@@ -196,6 +198,14 @@ abstract class AppPages {
       page: () => const PageRecitationView(),
       binding: BindingsBuilder(() {
         Get.lazyPut(() => PageRecitationController());
+      }),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.assistant,
+      page: () => const AssistantView(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut(() => AssistantController());
       }),
       transition: Transition.rightToLeft,
     ),
