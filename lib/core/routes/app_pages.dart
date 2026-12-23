@@ -1,3 +1,5 @@
+import 'package:murattel_qoraan_app/screens/mushaf_page_screen/controller/mushaf_page_controller.dart';
+import 'package:murattel_qoraan_app/screens/mushaf_page_screen/view/mushaf_page_view.dart';
 import '../../screens/assistant_screen/controller/assistant_controller.dart';
 import '../../screens/assistant_screen/view/assistant_view.dart';
 import '../../screens/library_screen/controller/library_controller.dart';
@@ -82,6 +84,14 @@ abstract class AppPages {
       page: () => const QiblaView(),
       binding: BindingsBuilder(() {
         Get.put(QiblaController());
+      }),
+      transition: Transition.rightToLeft,
+    ),
+    GetPage(
+      name: Routes.mushafPage,
+      page: () => const MushafPageView(),
+      binding: BindingsBuilder(() {
+        Get.put(MushafPageController());
       }),
       transition: Transition.rightToLeft,
     ),

@@ -52,7 +52,16 @@ class MushafView extends GetView<MushafController> {
                     fontSize: 24.sp,
                     fontWeight: FontWeight.bold,
                   ),
-                  SizedBox(height: 16.h),
+                  SizedBox(height: 12.h),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => Get.toNamed(Routes.mushafPage),
+                      icon: const Icon(Icons.auto_stories),
+                      label: const Text('القراءة بصفحات المصحف'),
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
                   // Search Bar
                   Container(
                     height: 52.h,

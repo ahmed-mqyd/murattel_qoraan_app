@@ -61,7 +61,10 @@ class AudioController extends GetxController {
 
     audioPlayer.currentIndexStream.listen((index) {
       final reciterId = _getReciterId();
-      if (AudioController.isFullSurahReciter(reciterId)) {
+      if (playingSelectionKey.value.isNotEmpty) {
+        // تشغيل مقاطع مختارة: ملف لكل آية مهما كان القارئ المحدد
+        if (index != null) playingAyahIndex.value = index;
+      } else if (AudioController.isFullSurahReciter(reciterId)) {
         playingAyahIndex.value = -1;
       } else if (index != null && index >= 0 && index < activeVerses.length) {
         playingAyahIndex.value = index;
@@ -182,6 +185,7 @@ class AudioController extends GetxController {
       _playlist = ConcatenatingAudioSource(children: sources);
       await audioPlayer.setAudioSource(_playlist!, preload: false);
       await audioPlayer.seek(Duration.zero, index: 0);
+      playingAyahIndex.value = 0;
       await audioPlayer.play();
     } catch (e) {
       isAudioLoading.value = false;
