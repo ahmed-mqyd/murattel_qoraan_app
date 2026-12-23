@@ -35,6 +35,15 @@ class ScheduledPrayerDay {
 }
 
 class NotificationServices {
+  /// نغمة «مرتل» (سكينة) لكل التنبيهات عدا الأذان والسحور.
+  /// الملف: `res/raw/sakina.wav` وفي حزمة iOS باسم `sakina.wav`.
+  static const AndroidNotificationSound _tone =
+      RawResourceAndroidNotificationSound('sakina');
+  static const DarwinNotificationDetails _toneIos = DarwinNotificationDetails(
+    presentSound: true,
+    sound: 'sakina.wav',
+  );
+
   static final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
@@ -147,12 +156,13 @@ class NotificationServices {
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
-      for (final id in const [
+      for (final id in [
         'azkar_channel',
         'reminders_channel',
         'khatmah_channel',
         'hifz_daily_channel',
         'daily_ayah_channel',
+        for (final t in kSpokenTypes) 'spoken_popup_${t.key}_default',
       ]) {
         await android?.deleteNotificationChannel(channelId: id);
       }
@@ -175,9 +185,11 @@ class NotificationServices {
           'الأذكار',
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
+          sound: _tone,
         );
     const NotificationDetails platformMorning = NotificationDetails(
       android: androidMorning,
+      iOS: _toneIos,
     );
 
     await _notificationsPlugin.zonedSchedule(
@@ -211,9 +223,11 @@ class NotificationServices {
           'التذكير بالورد',
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
+          sound: _tone,
         );
     const NotificationDetails platformReminder = NotificationDetails(
       android: androidReminder,
+      iOS: _toneIos,
     );
 
     final titles = ['📖 ورد التلاوة', '📿 ورد التسبيح', '✨ ذكر الله'];
@@ -260,11 +274,11 @@ class NotificationServices {
             'مخطط الختمة',
             importance: Importance.defaultImportance,
             priority: Priority.defaultPriority,
+            sound: _tone,
           );
-      const DarwinNotificationDetails iosDetails = DarwinNotificationDetails();
       const NotificationDetails platformDetails = NotificationDetails(
         android: androidDetails,
-        iOS: iosDetails,
+        iOS: _toneIos,
       );
 
       await _notificationsPlugin.zonedSchedule(
@@ -465,7 +479,7 @@ class NotificationServices {
   /// قناة أندرويد لكل نوع وصوت: الصوت خاصية القناة لا الإشعار. المعرّف يتضمن
   /// اسم الصوت فتنفصل القنوات وتُنشأ بصوتها الصحيح عند وصول الملف لاحقاً.
   static String _spokenChannelId(SpokenType t, String? sound) =>
-      'spoken_popup_${t.key}_${sound ?? 'default'}';
+      'spoken_popup_${t.key}_${sound ?? 'sakina'}';
 
   static Future<void> scheduleSpoken(List<PlannedReminder> planned) async {
     try {
@@ -509,13 +523,13 @@ class NotificationServices {
             visibility: NotificationVisibility.public,
             playSound: true,
             sound: sound == null
-                ? null
+                ? _tone
                 : RawResourceAndroidNotificationSound(sound),
             styleInformation: BigTextStyleInformation(p.variant.body),
           ),
           iOS: DarwinNotificationDetails(
             presentSound: true,
-            sound: sound == null ? null : '$sound.mp3',
+            sound: sound == null ? 'sakina.wav' : '$sound.mp3',
           ),
         );
 
@@ -546,7 +560,9 @@ class NotificationServices {
           'ورد الحفظ اليومي',
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
+          sound: _tone,
         ),
+        iOS: _toneIos,
       );
       await _notificationsPlugin.zonedSchedule(
         id: _NotificationIds.hifzDaily,
@@ -574,7 +590,9 @@ class NotificationServices {
           'آية اليوم',
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
+          sound: _tone,
         ),
+        iOS: _toneIos,
       );
       await _notificationsPlugin.zonedSchedule(
         id: _NotificationIds.dailyAyah,
