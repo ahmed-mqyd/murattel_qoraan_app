@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
 import 'package:murattel_qoraan_app/core/services/mushaf_page_layout.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
+import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 import 'package:murattel_qoraan_app/core/widgets/app_card.dart';
 import 'package:murattel_qoraan_app/screens/ramadan_screen/controller/ramadan_controller.dart';
@@ -20,6 +22,9 @@ class RamadanView extends GetView<RamadanController> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
+        systemOverlayStyle: Theme.of(context).brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         title: TextApp(
           text: 'رمضان',
           color: c.primaryColor,
@@ -136,7 +141,11 @@ class RamadanView extends GetView<RamadanController> {
             color: c.textColor.withValues(alpha: 0.6),
             fontSize: 11.sp,
           ),
-        FilledButton.tonalIcon(
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primaryContainerLight,
+            foregroundColor: Colors.white,
+          ),
           onPressed: controller.toggleToday,
           icon: Icon(
             controller.todayDone ? Icons.check_circle : Icons.circle_outlined,
@@ -147,6 +156,7 @@ class RamadanView extends GetView<RamadanController> {
         LinearProgressIndicator(
           value: controller.done.length / 30,
           color: c.goldColor,
+          backgroundColor: c.goldColor.withValues(alpha: 0.18),
         ),
         SizedBox(height: 4.h),
         TextApp(
@@ -170,6 +180,11 @@ class RamadanView extends GetView<RamadanController> {
         ChoiceChip(
           label: Text(e.value),
           selected: e.key == selected,
+          selectedColor: AppColors.primaryContainerLight,
+          checkmarkColor: Colors.white,
+          labelStyle: TextStyle(
+            color: e.key == selected ? Colors.white : c.textColor,
+          ),
           onSelected: (_) => onSelected(e.key),
         ),
     ],
