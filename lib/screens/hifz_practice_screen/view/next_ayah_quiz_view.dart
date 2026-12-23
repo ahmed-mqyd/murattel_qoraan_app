@@ -6,6 +6,7 @@ import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 
 import '../controller/hifz_practice_controller.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_states.dart';
 
 class NextAyahQuizView extends GetView<HifzPracticeController> {
   const NextAyahQuizView({super.key});
@@ -43,7 +44,7 @@ class NextAyahQuizView extends GetView<HifzPracticeController> {
       ),
       body: Obx(() {
         if (controller.isLoading.value) {
-          return Center(child: CircularProgressIndicator(color: c.goldColor));
+          return const AppLoading();
         }
         if (controller.loadFailed.value || controller.tooShort.value) {
           return Center(

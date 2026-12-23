@@ -29,6 +29,7 @@ enum AssistantAction {
   lightMode,
   biggerFont,
   smallerFont,
+  deleteDownload,
 }
 
 class AssistantCommand {
@@ -39,6 +40,7 @@ class AssistantCommand {
     this.reciter,
     this.number,
     this.query,
+    this.corrected = false,
   });
 
   final AssistantAction action;
@@ -53,6 +55,9 @@ class AssistantCommand {
 
   /// نص البحث.
   final String? query;
+
+  /// اسم السورة صُحّح من خطأ إملائي، فيلزم تأكيد المستخدم.
+  final bool corrected;
 }
 
 /// محلّل أوامر محلي بقواعد ثابتة (بلا ذكاء اصطناعي ولا إنترنت).
@@ -142,6 +147,11 @@ class AssistantParser {
     }
 
     var surah = _findSurah(text);
+    var corrected = false;
+    if (surah == null) {
+      surah = _closestSurah(text);
+      corrected = surah != null;
+    }
     int? ayah;
     if (text.contains(' ايه الكرسي ')) {
       surah = SurahMetas.all[1];
@@ -163,24 +173,48 @@ class AssistantParser {
     });
     bool phrase(String p) => text.contains(' ${normalize(p)} ');
 
+    final delete = has(['احذف', 'حذف', 'امسح']);
     final download = has(['حمل', 'تحميل', 'نزل', 'تنزيل']);
     final recite = phrase('سمع لي') || has(['اختبرني', 'تسميع', 'اسمعلك']);
     final play = !recite && has(['شغل', 'تشغيل', 'استمع', 'اسمع', 'سمعني']);
     final open = has(['افتح', 'فتح', 'اقرا', 'قراءه', 'اعرض']);
 
     if (surah != null) {
+      // الحذف أمر وحده: لا يُفتح ولا يُحمَّل معه شيء
+      if (delete) {
+        return [
+          AssistantCommand(
+            AssistantAction.deleteDownload,
+            surah: surah,
+            reciter: reciter,
+            corrected: corrected,
+          ),
+        ];
+      }
       if (recite) {
-        return [AssistantCommand(AssistantAction.practice, surah: surah)];
+        return [
+          AssistantCommand(
+            AssistantAction.practice,
+            surah: surah,
+            corrected: corrected,
+          ),
+        ];
       }
       return [
         // الفتح ضمني حين يُذكر اسم السورة وحده
         if (open || (!play && !download))
-          AssistantCommand(AssistantAction.openSurah, surah: surah, ayah: ayah),
+          AssistantCommand(
+            AssistantAction.openSurah,
+            surah: surah,
+            ayah: ayah,
+            corrected: corrected,
+          ),
         if (download)
           AssistantCommand(
             AssistantAction.downloadSurah,
             surah: surah,
             reciter: reciter,
+            corrected: corrected,
           ),
         if (play)
           AssistantCommand(
@@ -188,11 +222,18 @@ class AssistantParser {
             surah: surah,
             ayah: ayah,
             reciter: reciter,
+            corrected: corrected,
           ),
       ];
     }
 
     AssistantAction? action;
+    // الحذف بلا اسم سورة: نفتح التنزيلات ليختار المستخدم بنفسه
+    if (delete) {
+      return download || has(['التنزيلات', 'التحميلات', 'تنزيلات', 'تحميلات'])
+          ? const [AssistantCommand(AssistantAction.downloads)]
+          : const [];
+    }
     if (phrase('من حيث وقفت') || phrase('اخر موضع') || has(['تابع'])) {
       action = AssistantAction.continueReading;
     } else if (has(['اوقف', 'ايقاف'])) {
@@ -250,6 +291,32 @@ class AssistantParser {
       action = AssistantAction.dhikrCompanion;
     }
     return action == null ? const [] : [AssistantCommand(action)];
+  }
+
+  /// سورة وحيدة يختلف اسمها بحرف واحد عمّا بعد كلمة «سورة».
+  static SurahMeta? _closestSurah(String text) {
+    final typed = RegExp(r' سوره ([^ ]+)').firstMatch(text)?.group(1);
+    if (typed == null || typed.length < 4) return null;
+    final close = SurahMetas.all
+        .where((s) => _oneTypo(typed, normalize(s.arabicName)))
+        .toList();
+    return close.length == 1 ? close.single : null;
+  }
+
+  /// حرف ناقص أو زائد أو مبدَّل، أو حرفان متجاوران معكوسان.
+  static bool _oneTypo(String a, String b) {
+    if (a == b || (a.length - b.length).abs() > 1) return false;
+    var i = 0;
+    while (i < a.length && i < b.length && a[i] == b[i]) {
+      i++;
+    }
+    if (a.length > b.length) return a.substring(i + 1) == b.substring(i);
+    if (b.length > a.length) return b.substring(i + 1) == a.substring(i);
+    if (a.substring(i + 1) == b.substring(i + 1)) return true;
+    return i + 1 < a.length &&
+        a[i] == b[i + 1] &&
+        a[i + 1] == b[i] &&
+        a.substring(i + 2) == b.substring(i + 2);
   }
 
   static SurahMeta? _findSurah(String text) {

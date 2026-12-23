@@ -7,6 +7,7 @@ import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 
 import '../controller/page_recitation_controller.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_card.dart';
 
 /// اختر صفحة أو عدة صفحات من مصحفك الورقي ليتلوها القارئ المختار في التطبيق.
 class PageRecitationView extends GetView<PageRecitationController> {
@@ -174,13 +175,8 @@ class _PageStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = ThemeColors.of(context);
-    return Container(
+    return AppCard(
       padding: EdgeInsets.symmetric(vertical: 10.h),
-      decoration: BoxDecoration(
-        color: c.cardBackgroundColor,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: c.outlineColor),
-      ),
       child: Column(
         children: [
           TextApp(

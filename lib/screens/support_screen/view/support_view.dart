@@ -3,45 +3,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:get/get.dart';
 import 'package:murattel_qoraan_app/core/data/developer_support.dart';
-import 'package:murattel_qoraan_app/core/data/gaza_aid_data.dart';
 import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 import 'package:murattel_qoraan_app/core/utils/app_links.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_card.dart';
 
-/// صفحة شفافة عن استمرار التطبيق: طرق الدعم غير المالية أولاً، ثم روابط الدعم
-/// المالي إن وُجدت. لا حجب لأي ميزة، ولا ضغط على المستخدم.
+/// صفحة الدعم: دعم المطوّر وعائلته وتطوير التطبيق، ثم طرق الدعم غير المالية.
+/// لا حجب لأي ميزة، ولا ضغط على المستخدم.
 class SupportView extends StatelessWidget {
   const SupportView({super.key});
-
-  /// روابط دعم التطبيق (قسم «دعم التطبيق» في gaza_aid_data.dart).
-  List<AidOrg> get _links =>
-      kGazaAidOrgs.where((o) => o.category == AidCategory.app).toList();
-
-  Future<void> _open(AidOrg link) async {
-    Get.defaultDialog(
-      title: link.name,
-      middleText:
-          'سيُفتح الرابط في المتصفح، ويتم الدعم هناك مباشرة. '
-          'التطبيق نفسه لا يجمع ولا يستلم أي أموال.',
-      textConfirm: 'متابعة',
-      textCancel: 'إلغاء',
-      onConfirm: () async {
-        Get.back();
-        final ok = await launchUrl(
-          Uri.parse(link.url),
-          mode: LaunchMode.externalApplication,
-        );
-        if (!ok) Get.snackbar('مرتل القرآن', 'تعذّر فتح الرابط، حاول لاحقاً.');
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
     final c = ThemeColors.of(context);
-    final links = _links;
     return Scaffold(
       backgroundColor: c.backgroundColor,
       appBar: AppBar(
@@ -81,14 +56,15 @@ class SupportView extends StatelessWidget {
                 TextApp(
                   text:
                       'نعمل على تطويره وتحديثه ابتغاء الأجر، وكل الميزات متاحة للجميع '
-                      'دون اشتراك. إن أفادك التطبيق وأحببت أن تعين على استمراره، '
-                      'فهذه طرق الدعم، وأيسرها لا يكلّف مالاً.',
+                      'دون اشتراك. دعمك يعين المطوّر وعائلته ويساعده على '
+                      'مواصلة تطوير التطبيق، وأيسر الدعم لا يكلّف مالاً.',
                   color: Colors.white.withValues(alpha: 0.85),
                   fontSize: 13.sp,
                 ),
               ],
             ),
           ),
+          if (kShowDeveloperWallet) ...[SizedBox(height: 18.h), _walletCard(c)],
           SizedBox(height: 18.h),
           TextApp(
             text: 'دعم بلا مال',
@@ -129,32 +105,6 @@ class SupportView extends StatelessWidget {
               snackPosition: SnackPosition.TOP,
             ),
           ),
-          if (links.isNotEmpty) ...[
-            SizedBox(height: 18.h),
-            TextApp(
-              text: 'دعم مالي (اختياري)',
-              color: c.primaryColor,
-              fontSize: 16.sp,
-              fontWeight: FontWeight.bold,
-            ),
-            SizedBox(height: 4.h),
-            TextApp(
-              text:
-                  'يُصرف في تطوير التطبيق وصيانته. لا يفتح لك ميزة ولا يحجب عن غيرك شيئاً.',
-              color: c.textColor.withValues(alpha: 0.65),
-              fontSize: 12.sp,
-            ),
-            SizedBox(height: 10.h),
-            for (final l in links)
-              _tile(
-                c,
-                Icons.volunteer_activism,
-                l.name,
-                l.description,
-                () => _open(l),
-              ),
-          ],
-          if (kShowDeveloperWallet) ...[SizedBox(height: 18.h), _walletCard(c)],
           SizedBox(height: 18.h),
           Align(
             alignment: Alignment.center,
@@ -182,17 +132,12 @@ class SupportView extends StatelessWidget {
   }
 
   Widget _walletCard(ThemeColors c) {
-    return Container(
+    return AppCard(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: c.cardBackgroundColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: c.outlineColor),
-      ),
       child: Column(
         children: [
           TextApp(
-            text: 'دعم المطوّر وذويه (اختياري)',
+            text: 'دعم المطوّر وعائلته (اختياري)',
             color: c.primaryColor,
             fontSize: 16.sp,
             fontWeight: FontWeight.bold,
@@ -200,8 +145,8 @@ class SupportView extends StatelessWidget {
           SizedBox(height: 6.h),
           TextApp(
             text:
-                'يصل مباشرة إلى مطوّر التطبيق وذويه فقط. ليس تبرعاً لجهة خيرية '
-                'ولا زكاة، ولا يفتح ميزة ولا يحجبها.',
+                'يصل مباشرة إلى المطوّر، لإعالة أسرته ومواصلة تطوير التطبيق. '
+                'ليس تبرعاً لجهة خيرية ولا زكاة، ولا يفتح ميزة ولا يحجبها.',
             color: c.textColor.withValues(alpha: 0.75),
             fontSize: 12.sp,
             textAlign: TextAlign.center,
@@ -256,13 +201,8 @@ class SupportView extends StatelessWidget {
     String subtitle,
     VoidCallback onTap,
   ) {
-    return Container(
+    return AppCard(
       margin: EdgeInsets.only(bottom: 10.h),
-      decoration: BoxDecoration(
-        color: c.cardBackgroundColor,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: c.outlineColor),
-      ),
       child: ListTile(
         onTap: onTap,
         leading: Icon(icon, color: c.goldColor),

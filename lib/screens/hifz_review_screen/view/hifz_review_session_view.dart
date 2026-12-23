@@ -10,6 +10,7 @@ import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 
 import '../controller/hifz_review_controller.dart';
 import 'word_practice_sheet.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_states.dart';
 
 /// جلسة مراجعة مقطع: إخفاء كلمات، استماع بمشغل بتكرار وسرعة وفاصل، تقييم ذاتي.
 class HifzReviewSessionView extends GetView<HifzReviewController> {
@@ -44,7 +45,7 @@ class HifzReviewSessionView extends GetView<HifzReviewController> {
         ),
         body: Obx(() {
           if (controller.isLoadingText.value) {
-            return Center(child: CircularProgressIndicator(color: c.goldColor));
+            return const AppLoading();
           }
           if (controller.loadFailed.value) {
             return Center(

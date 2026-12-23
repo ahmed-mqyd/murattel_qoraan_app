@@ -9,6 +9,8 @@ import 'package:murattel_qoraan_app/core/utils/app_links.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../controller/daily_ayah_controller.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_card.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_states.dart';
 
 /// آية اليوم مع تفسيرها الميسّر، ومشاركة وفتح السورة.
 class DailyAyahView extends GetView<DailyAyahController> {
@@ -41,7 +43,7 @@ class DailyAyahView extends GetView<DailyAyahController> {
       ),
       body: Obx(() {
         if (controller.isLoading.value) {
-          return Center(child: CircularProgressIndicator(color: c.goldColor));
+          return const AppLoading();
         }
         final a = controller.ayah.value;
         if (controller.failed.value || a == null) {
@@ -110,13 +112,8 @@ class DailyAyahView extends GetView<DailyAyahController> {
             ),
             SizedBox(height: 16.h),
             if (a.tafsir != null)
-              Container(
+              AppCard(
                 padding: EdgeInsets.all(16.w),
-                decoration: BoxDecoration(
-                  color: c.cardBackgroundColor,
-                  borderRadius: BorderRadius.circular(14.r),
-                  border: Border.all(color: c.outlineColor),
-                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -179,13 +176,8 @@ class DailyAyahView extends GetView<DailyAyahController> {
               ],
             ),
             SizedBox(height: 12.h),
-            Container(
+            AppCard(
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
-              decoration: BoxDecoration(
-                color: c.cardBackgroundColor,
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(color: c.outlineColor),
-              ),
               child: Column(
                 children: [
                   SwitchListTile(

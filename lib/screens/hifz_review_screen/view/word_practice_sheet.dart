@@ -6,6 +6,7 @@ import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 
 import '../controller/word_practice_controller.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_states.dart';
 
 /// ورقة تدريب على نطق كلمات آية وتكرارها.
 class WordPracticeSheet extends StatelessWidget {
@@ -57,12 +58,7 @@ class WordPracticeSheet extends StatelessWidget {
         child: SafeArea(
           child: Obx(() {
             if (controller.isLoading.value) {
-              return SizedBox(
-                height: 160.h,
-                child: Center(
-                  child: CircularProgressIndicator(color: c.goldColor),
-                ),
-              );
+              return SizedBox(height: 160.h, child: const AppLoading());
             }
             if (controller.failed.value) {
               return Column(

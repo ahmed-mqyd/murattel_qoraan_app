@@ -9,6 +9,7 @@ import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 
 import '../controller/hifz_practice_controller.dart';
 import 'next_ayah_quiz_view.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_card.dart';
 
 /// بدائل الحفظ: تقدمي، الخطة اليومية، واختبار «ما الآية التالية؟».
 class HifzPracticeView extends GetView<HifzPracticeController> {
@@ -314,13 +315,6 @@ class HifzPracticeView extends GetView<HifzPracticeController> {
     );
   }
 
-  Widget _card(ThemeColors c, {required Widget child}) => Container(
-    padding: EdgeInsets.all(16.w),
-    decoration: BoxDecoration(
-      color: c.cardBackgroundColor,
-      borderRadius: BorderRadius.circular(14.r),
-      border: Border.all(color: c.outlineColor),
-    ),
-    child: child,
-  );
+  Widget _card(ThemeColors c, {required Widget child}) =>
+      AppCard(padding: EdgeInsets.all(16.w), child: child);
 }

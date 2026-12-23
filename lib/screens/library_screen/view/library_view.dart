@@ -7,6 +7,8 @@ import 'package:murattel_qoraan_app/core/services/playback_queue.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 import '../controller/library_controller.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_states.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_card.dart';
 
 /// تبويب «مكتبتي»: السور المحمّلة والمشغّل المصغّر وإعدادات التشغيل.
 class LibraryView extends GetView<LibraryController> {
@@ -146,38 +148,15 @@ class LibraryView extends GetView<LibraryController> {
           Expanded(
             child: Obx(() {
               if (controller.isLoading.value) {
-                return Center(
-                  child: CircularProgressIndicator(color: c.goldColor),
-                );
+                return const AppLoading();
               }
               if (controller.tracks.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24.w),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.library_music_outlined,
-                          size: 56.r,
-                          color: c.goldColor,
-                        ),
-                        SizedBox(height: 12.h),
-                        TextApp(
-                          text:
-                              'لا توجد سور محمّلة بعد. حمّل سورة لتستمع دون اتصال.',
-                          color: c.textColor.withValues(alpha: 0.75),
-                          textAlign: TextAlign.center,
-                        ),
-                        SizedBox(height: 12.h),
-                        FilledButton.icon(
-                          onPressed: _openDownloads,
-                          icon: const Icon(Icons.download_rounded),
-                          label: const Text('تحميل سور'),
-                        ),
-                      ],
-                    ),
-                  ),
+                return AppMessageState(
+                  icon: Icons.library_music_outlined,
+                  message:
+                      'لا توجد سور محمّلة بعد. حمّل سورة لتستمع دون اتصال.',
+                  actionLabel: 'تحميل سور',
+                  onAction: _openDownloads,
                 );
               }
               final current = controller.currentKey.value;
@@ -192,15 +171,9 @@ class LibraryView extends GetView<LibraryController> {
                     final t = visible[i];
                     final active = t.key == current;
                     final marked = selected.contains(t.key);
-                    return Container(
+                    return AppCard(
                       margin: EdgeInsets.only(bottom: 8.h),
-                      decoration: BoxDecoration(
-                        color: c.cardBackgroundColor,
-                        borderRadius: BorderRadius.circular(14.r),
-                        border: Border.all(
-                          color: active ? c.goldColor : c.outlineColor,
-                        ),
-                      ),
+                      highlighted: active,
                       child: ListTile(
                         onTap: () => selected.isEmpty
                             ? controller.playAt(controller.tracks.indexOf(t))

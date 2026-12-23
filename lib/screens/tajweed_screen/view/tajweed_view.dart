@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:murattel_qoraan_app/core/data/tajweed_data.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_card.dart';
 
 /// قائمة دروس التجويد.
 class TajweedView extends StatelessWidget {
@@ -34,13 +35,8 @@ class TajweedView extends StatelessWidget {
         padding: EdgeInsets.all(20.w),
         children: [
           for (final lesson in kTajweedLessons)
-            Container(
+            AppCard(
               margin: EdgeInsets.only(bottom: 12.h),
-              decoration: BoxDecoration(
-                color: c.cardBackgroundColor,
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(color: c.outlineColor),
-              ),
               child: ListTile(
                 onTap: () => Get.to(() => _LessonView(lesson: lesson)),
                 title: TextApp(
@@ -102,14 +98,9 @@ class _LessonView extends StatelessWidget {
         padding: EdgeInsets.all(20.w),
         children: [
           for (final rule in lesson.rules)
-            Container(
+            AppCard(
               margin: EdgeInsets.only(bottom: 14.h),
               padding: EdgeInsets.all(16.w),
-              decoration: BoxDecoration(
-                color: c.cardBackgroundColor,
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(color: c.outlineColor),
-              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

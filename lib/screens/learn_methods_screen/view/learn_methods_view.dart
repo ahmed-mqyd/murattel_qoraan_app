@@ -6,6 +6,7 @@ import 'package:murattel_qoraan_app/core/data/learn_methods_data.dart';
 import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_card.dart';
 
 /// طرق الحفظ والفهم العميق مشفوعة بالتشجيع، مع زر لتطبيق كل طريقة في التطبيق.
 class LearnMethodsView extends StatelessWidget {
@@ -114,14 +115,9 @@ class LearnMethodsView extends StatelessWidget {
       padding: EdgeInsets.all(20.w),
       children: [
         for (var i = 0; i < methods.length; i++)
-          Container(
+          AppCard(
             margin: EdgeInsets.only(bottom: 12.h),
             padding: EdgeInsets.all(16.w),
-            decoration: BoxDecoration(
-              color: c.cardBackgroundColor,
-              borderRadius: BorderRadius.circular(14.r),
-              border: Border.all(color: c.outlineColor),
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

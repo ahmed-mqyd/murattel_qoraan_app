@@ -6,6 +6,7 @@ import 'package:murattel_qoraan_app/core/models/reciter.dart';
 import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
 import 'package:murattel_qoraan_app/core/models/surah_meta.dart';
 import 'package:murattel_qoraan_app/core/services/assistant_parser.dart';
+import 'package:murattel_qoraan_app/core/services/audio_download_service.dart';
 import 'package:murattel_qoraan_app/core/services/quran_index.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 import 'package:murattel_qoraan_app/core/storage/app_storage.dart';
@@ -78,13 +79,20 @@ class AssistantController extends GetxController {
   }
 
   bool needsConfirmation(List<AssistantCommand> commands) => commands.any(
-    (c) => c.action == AssistantAction.downloadSurah || _newReciter(c) != null,
+    (c) =>
+        c.action == AssistantAction.downloadSurah ||
+        c.action == AssistantAction.deleteDownload ||
+        c.corrected ||
+        _newReciter(c) != null,
   );
 
   /// القارئ المطلوب إن كان غير المختار حالياً.
   Reciter? _newReciter(AssistantCommand command) {
     final reciter = command.reciter;
-    if (reciter == null) return null;
+    // الحذف لا يغيّر القارئ المختار
+    if (reciter == null || command.action == AssistantAction.deleteDownload) {
+      return null;
+    }
     final current = Reciters.selected(Get.find<AppStorage>());
     return reciter.key == current.key ? null : reciter;
   }
@@ -92,6 +100,9 @@ class AssistantController extends GetxController {
   /// وصف ما سيُنفَّذ، لعرضه قبل التأكيد.
   List<String> describe(List<AssistantCommand> commands) {
     final lines = <String>[];
+    if (commands.any((c) => c.corrected)) {
+      lines.add('هل تقصد سورة ${commands.first.surah!.arabicName}؟');
+    }
     for (final c in commands) {
       final name = c.surah?.arabicName;
       lines.add(switch (c.action) {
@@ -99,6 +110,9 @@ class AssistantController extends GetxController {
         AssistantAction.playSurah => 'أشغّل سورة $name',
         AssistantAction.downloadSurah =>
           'أحمّل سورة $name (يستهلك من بيانات الإنترنت)',
+        AssistantAction.deleteDownload =>
+          'أحذف من الجهاز سورة $name بصوت ${_reciterOf(c).arabicName}',
+        AssistantAction.practice => 'أفتح تدريب الحفظ',
         _ => '',
       });
     }
@@ -110,6 +124,24 @@ class AssistantController extends GetxController {
       }
     }
     return lines;
+  }
+
+  Reciter _reciterOf(AssistantCommand command) =>
+      command.reciter ?? Reciters.selected(Get.find<AppStorage>());
+
+  Future<void> _delete(AssistantCommand command) async {
+    final reciter = _reciterOf(command);
+    final surah = command.surah!;
+    final names = await AudioDownloadService.existingFileNames(reciter);
+    if (AudioDownloadService.surahState(reciter, surah.id, names) ==
+        SurahDownloadState.notDownloaded) {
+      message.value =
+          'سورة ${surah.arabicName} غير محمّلة بصوت ${reciter.arabicName}.';
+      return;
+    }
+    await AudioDownloadService.deleteSurah(reciter, surah.id);
+    await Get.find<AudioController>().forceRebuildPlaylist();
+    message.value = 'حُذفت سورة ${surah.arabicName}.';
   }
 
   Future<void> confirm() async {
@@ -168,6 +200,8 @@ class AssistantController extends GetxController {
   /// الأوامر التي لا تحتاج سورة ولا شاشة ثابتة. تعيد true إن نفّذتها.
   Future<bool> _executeOther(AssistantCommand command) async {
     switch (command.action) {
+      case AssistantAction.deleteDownload:
+        await _delete(command);
       case AssistantAction.searchQuran:
         results.assignAll((await _quran()).search(command.query!));
         message.value = results.isEmpty

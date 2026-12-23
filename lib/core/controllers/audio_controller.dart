@@ -417,7 +417,8 @@ class AudioController extends GetxController {
     final bool isFullSurah = AudioController.isFullSurahReciter(reciterId);
     final targetIndex = isFullSurah ? 0 : index;
 
-    if (!isFullSurah && (targetIndex < 0 || targetIndex >= activeVerses.length)) {
+    if (!isFullSurah &&
+        (targetIndex < 0 || targetIndex >= activeVerses.length)) {
       return;
     }
     try {

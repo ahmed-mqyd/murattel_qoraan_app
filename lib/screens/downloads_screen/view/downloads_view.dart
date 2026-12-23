@@ -10,6 +10,7 @@ import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/app_theme.dart';
 
 import '../controller/downloads_controller.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_states.dart';
 
 class DownloadsView extends GetView<DownloadsController> {
   const DownloadsView({super.key});
@@ -92,9 +93,7 @@ class DownloadsView extends GetView<DownloadsController> {
               child: Obx(() {
                 if (controller.isLoadingStates.value &&
                     controller.surahStates.isEmpty) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: goldColor),
-                  );
+                  return const AppLoading();
                 }
                 return ListView.builder(
                   physics: const BouncingScrollPhysics(),

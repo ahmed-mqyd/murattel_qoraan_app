@@ -7,6 +7,7 @@ import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 
 import '../controller/mutashabihat_controller.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_states.dart';
 
 /// مدرّب المتشابهات: بداية آية مشتركة بين موضعين، ومطلوب التكملة الصحيحة
 /// في السورة المذكورة. التمرين يخصّ الفرق بين المواضع، لا الحفظ من الصفر.
@@ -73,7 +74,7 @@ class MutashabihatView extends GetView<MutashabihatController> {
       ),
       body: Obx(() {
         if (controller.isLoading.value) {
-          return Center(child: CircularProgressIndicator(color: c.goldColor));
+          return const AppLoading();
         }
         if (controller.failed.value) {
           return Center(

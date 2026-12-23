@@ -7,6 +7,7 @@ import 'package:murattel_qoraan_app/core/routes/app_routes.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 import 'package:murattel_qoraan_app/screens/home_screen/controller/home_controller.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_card.dart';
 
 /// «اليوم»: الصلاة القادمة، والمراجعة المستحقة، واختصاراتي.
 class HomeTodaySection extends GetView<HomeController> {
@@ -68,8 +69,7 @@ class HomeTodaySection extends GetView<HomeController> {
   Widget _row(ThemeColors c, IconData icon, String text, String route) {
     return Padding(
       padding: EdgeInsets.only(bottom: 10.h),
-      child: _card(
-        c,
+      child: AppCard(
         onTap: () => _open(route),
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
         child: Row(
@@ -94,8 +94,7 @@ class HomeTodaySection extends GetView<HomeController> {
     final (icon, label) = _labels[route]!;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 4.w),
-      child: _card(
-        c,
+      child: AppCard(
         onTap: () => _open(route),
         padding: EdgeInsets.symmetric(vertical: 12.h),
         child: Column(
@@ -110,31 +109,6 @@ class HomeTodaySection extends GetView<HomeController> {
               maxLines: 1,
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _card(
-    ThemeColors c, {
-    required VoidCallback onTap,
-    required EdgeInsets padding,
-    required Widget child,
-  }) {
-    final radius = BorderRadius.circular(14.r);
-    return Material(
-      color: c.cardBackgroundColor,
-      borderRadius: radius,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: Border.all(color: c.outlineColor),
-          ),
-          child: child,
         ),
       ),
     );

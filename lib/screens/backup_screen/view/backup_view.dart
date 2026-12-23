@@ -5,6 +5,7 @@ import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 
 import '../controller/backup_controller.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_card.dart';
 
 /// نسخ احتياطي واستعادة لتقدّمك (ختمة، سلسلة، مراجعة، إعدادات).
 class BackupView extends GetView<BackupController> {
@@ -140,13 +141,8 @@ class BackupView extends GetView<BackupController> {
     String subtitle,
     VoidCallback onTap,
   ) {
-    return Container(
+    return AppCard(
       margin: EdgeInsets.only(bottom: 10.h),
-      decoration: BoxDecoration(
-        color: c.cardBackgroundColor,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: c.outlineColor),
-      ),
       child: ListTile(
         onTap: onTap,
         leading: Icon(icon, color: c.goldColor),

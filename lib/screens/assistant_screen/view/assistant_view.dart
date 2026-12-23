@@ -6,6 +6,7 @@ import 'package:murattel_qoraan_app/core/models/surah_meta.dart';
 import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 import 'package:murattel_qoraan_app/screens/assistant_screen/controller/assistant_controller.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_card.dart';
 
 class AssistantView extends GetView<AssistantController> {
   const AssistantView({super.key});
@@ -151,14 +152,9 @@ class AssistantView extends GetView<AssistantController> {
       );
     }
     if (controller.pending.isEmpty) return const SizedBox.shrink();
-    return Container(
+    return AppCard(
       margin: EdgeInsets.only(bottom: 16.h),
       padding: EdgeInsets.all(14.r),
-      decoration: BoxDecoration(
-        color: c.cardBackgroundColor,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: c.outlineColor),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

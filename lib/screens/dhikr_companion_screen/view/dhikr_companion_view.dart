@@ -8,6 +8,7 @@ import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 
 import '../controller/dhikr_companion_controller.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_card.dart';
 
 /// «رفيق الذكر»: بطاقة ذكر مع استماع وذكر آخر ومشغّل، ورابط الإعدادات.
 class DhikrCompanionView extends GetView<DhikrCompanionController> {
@@ -53,13 +54,8 @@ class DhikrCompanionView extends GetView<DhikrCompanionController> {
           Obx(() {
             final it = controller.item.value;
             if (it == null) return const SizedBox.shrink();
-            return Container(
+            return AppCard(
               padding: EdgeInsets.all(20.w),
-              decoration: BoxDecoration(
-                color: c.cardBackgroundColor,
-                borderRadius: BorderRadius.circular(20.r),
-                border: Border.all(color: c.outlineColor),
-              ),
               child: Column(
                 children: [
                   TextApp(
@@ -148,13 +144,8 @@ class _Player extends StatelessWidget {
         return const SizedBox.shrink();
       }
       final player = audio.audioPlayer;
-      return Container(
+      return AppCard(
         padding: EdgeInsets.all(14.w),
-        decoration: BoxDecoration(
-          color: c.cardBackgroundColor,
-          borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(color: c.outlineColor),
-        ),
         child: Column(
           children: [
             TextApp(

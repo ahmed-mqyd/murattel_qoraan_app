@@ -7,6 +7,7 @@ import 'package:murattel_qoraan_app/core/text_app/text_app.dart';
 import 'package:murattel_qoraan_app/core/theme/theme_service.dart';
 
 import '../controller/spoken_reminders_controller.dart';
+import 'package:murattel_qoraan_app/core/widgets/app_card.dart';
 
 /// إعدادات التذكيرات الناطقة: مفتاح لكل نوع وساعات الهدوء.
 class SpokenRemindersView extends GetView<SpokenRemindersController> {
@@ -56,13 +57,8 @@ class SpokenRemindersView extends GetView<SpokenRemindersController> {
           ),
           SizedBox(height: 16.h),
           for (final t in kSpokenTypes)
-            Container(
+            AppCard(
               margin: EdgeInsets.only(bottom: 10.h),
-              decoration: BoxDecoration(
-                color: c.cardBackgroundColor,
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(color: c.outlineColor),
-              ),
               child: Obx(
                 () => SwitchListTile(
                   activeThumbColor: c.goldColor,
@@ -84,12 +80,7 @@ class SpokenRemindersView extends GetView<SpokenRemindersController> {
             ),
           if (DhikrBubbleService.isSupported) ...[
             SizedBox(height: 4.h),
-            Container(
-              decoration: BoxDecoration(
-                color: c.cardBackgroundColor,
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(color: c.outlineColor),
-              ),
+            AppCard(
               child: Obx(
                 () => Column(
                   children: [

@@ -103,6 +103,21 @@ void main() {
     expect(actions('كبّر الخط'), [AssistantAction.biggerFont]);
   });
 
+  test('حذف التنزيل أمر وحده', () {
+    final c = AssistantParser.parse('احذف سورة الكهف بصوت السديس').single;
+    expect(c.action, AssistantAction.deleteDownload);
+    expect([c.surah!.id, c.reciter!.key], [18, 'sudais']);
+    expect(actions('احذف التحميلات'), [AssistantAction.downloads]);
+    expect(actions('احذف'), isEmpty);
+  });
+
+  test('خطأ إملائي بحرف واحد يُصحَّح ويُطلب تأكيده', () {
+    final c = AssistantParser.parse('افتح سورة الواقعع').single;
+    expect([c.surah!.id, c.corrected], [56, true]);
+    expect(AssistantParser.parse('سورة البقره').single.corrected, isFalse);
+    expect(actions('سورة زززز'), isEmpty);
+  });
+
   test('ما لا يُفهم لا يُخمَّن', () {
     for (final s in ['', '   ', 'كيف الطقس', 'هل يجوز كذا', '١٢٣']) {
       expect(actions(s), isEmpty, reason: s);
